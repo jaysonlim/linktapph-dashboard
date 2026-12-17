@@ -1,0 +1,101 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const PUBLISHABLE = process.env.SUPABASE_PUBLISHABLE_KEY;
+const SECRET = process.env.SUPABASE_SECRET_KEY;
+const NETLIFY_TOKEN = process.env.NETLIFY_TOKEN;
+const NETLIFY_SITE_ID = process.env.NETLIFY_SITE_ID;
+
+const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function buttons(c) {
+  const show = new Set(c.show_buttons || []);
+  const digits = (s = "") => s.replace(/[^0-9+]/g, "");
+  const out = [];
+  if (show.has("call") && c.phone) out.push(["tel:" + digits(c.phone), "Call us"]);
+  if (show.has("sms") && c.phone) out.push(["sms:" + digits(c.phone), "Send a text"]);
+  if (show.has("viber") && c.viber) out.push(["viber://chat?number=" + encodeURIComponent(digits(c.viber)), "Message on Viber"]);
+  if (show.has("instagram") && c.instagram) out.push([c.instagram, "Instagram"]);
+  if (show.has("facebook") && c.facebook) out.push([c.facebook, "Facebook"]);
+  if (show.has("review") && c.review_url) out.push([c.review_url, "Leave us a Google review"]);
+  if (show.has("map") && c.map_url) out.push([c.map_url, "View on map"]);
+  return out.map(([href, label], i) => `<a class="pb${i === 0 ? " solid" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("\n");
+}
+
+function clientPage(c) {
+  const initials = (c.name || "").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase();
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.name)} | Contact</title>
+<style>body{margin:0;font-family:Inter,Arial,sans-serif;color:#0a0a0a}.wrap{max-width:440px;margin:0 auto;padding:40px 20px 56px;text-align:center}.logo{width:96px;height:96px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font:700 34px Poppins,Arial,sans-serif;margin:0 auto}h1{font:700 28px Poppins,Arial,sans-serif;margin:18px 0 4px}.tag{color:#5b5b63;margin:0 0 6px}.loc{color:#5b5b63;font-size:14px;margin:0 0 26px}.pb{display:block;padding:15px 18px;border-radius:999px;border:2px solid #000;text-decoration:none;color:#000;font:600 16px Poppins,Arial,sans-serif;margin:12px 0}.pb.solid{background:#000;color:#fff}.foot{margin-top:34px;font-size:12px;color:#9a9aa3}</style></head>
+<body><main class="wrap"><div class="logo">${esc(initials)}</div><h1>${esc(c.name)}</h1><p class="tag">${esc(c.tagline)}</p><p class="loc">${esc(c.location)}</p>
+${buttons(c)}
+<p class="foot">Powered by LinkTap PH</p></main></body></html>`;
+}
+
+async function getUser(token) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: PUBLISHABLE, Authorization: `Bearer ${token}` } });
+  if (!r.ok) return null;
+  return r.json();
+}
+
+async function getAllClients() {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/clients?select=*`, { headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` } });
+  if (!r.ok) throw new Error("Could not read clients");
+  return r.json();
+}
+
+// Build the files to publish: the LinkTap main page at /, each client at /<slug>/.
+function buildFiles(clients) {
+  const siteDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
+  const files = {};
+  for (const name of readdirSync(siteDir)) {
+    if (name.endsWith(".txt")) continue;
+    files["/" + name] = readFileSync(join(siteDir, name));
+  }
+  for (const c of clients) {
+    if (!c.slug) continue;
+    files[`/${c.slug}/index.html`] = Buffer.from(clientPage(c), "utf8");
+  }
+  return files;
+}
+
+async function deploy(files) {
+  const digests = {};
+  for (const [path, body] of Object.entries(files)) {
+    digests[path] = createHash("sha1").update(body).digest("hex");
+  }
+  const d = await fetch(`https://api.netlify.com/api/v1/sites/${NETLIFY_SITE_ID}/deploys`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${NETLIFY_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ files: digests }),
+  });
+  if (!d.ok) throw new Error("Netlify deploy failed: " + d.status);
+  const deployInfo = await d.json();
+  const needed = new Set(deployInfo.required || []);
+  for (const [path, body] of Object.entries(files)) {
+    if (!needed.has(digests[path])) continue;
+    const u = await fetch(`https://api.netlify.com/api/v1/deploys/${deployInfo.id}/files${path}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${NETLIFY_TOKEN}`, "Content-Type": "application/octet-stream" },
+      body,
+    });
+    if (!u.ok) throw new Error("Upload failed for " + path);
+  }
+  return deployInfo.id;
+}
+
+export default async (req) => {
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
+  const user = token ? await getUser(token) : null;
+  if (!user?.id) return Response.json({ error: "Please log in again." }, { status: 401 });
+  try {
+    const clients = await getAllClients();
+    const deployId = await deploy(buildFiles(clients));
+    return Response.json({ ok: true, deploy: deployId });
+  } catch (e) {
+    return Response.json({ error: e.message }, { status: 500 });
+  }
+};

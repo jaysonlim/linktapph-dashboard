@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Client Dashboard | LinkTap PH</title>
+<style>
+:root{--ink:#0a0a0a;--muted:#5b5b63;--line:#e4e4e7}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 56px}
+h1{font:700 24px Poppins,Arial,sans-serif;margin:0 0 4px}
+p.sub{color:var(--muted);margin:0 0 20px}
+form{display:grid;gap:12px}
+label{font:600 13px Poppins,Arial,sans-serif;display:grid;gap:6px}
+input[type=text],input[type=tel],input[type=email],input[type=url],input[type=password]{font:400 15px Inter,Arial,sans-serif;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;width:100%}
+fieldset{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+legend{font:600 13px Poppins,Arial,sans-serif;padding:0 6px}
+.chk{display:flex;gap:8px;align-items:center;font:400 15px Inter,Arial,sans-serif;margin:6px 0}
+button{font:600 15px Poppins,Arial,sans-serif;padding:13px 18px;border-radius:999px;border:0;background:#000;color:#fff;cursor:pointer}
+button[disabled]{opacity:.6}
+.msg{font-size:14px;color:var(--muted);min-height:22px}
+.hidden{display:none}
+</style></head>
+<body><div class="wrap">
+
+<section id="loginView">
+  <h1>Log in</h1>
+  <p class="sub">Use the email and password LinkTap PH gave you.</p>
+  <form id="loginForm">
+    <label>Email<input type="email" id="lemail" required autocomplete="username"></label>
+    <label>Password<input type="password" id="lpass" required autocomplete="current-password"></label>
+    <button type="submit" id="loginBtn">Log in</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</section>
+
+<section id="editView" class="hidden">
+  <h1>Edit your contact page</h1>
+  <p class="sub">Change your details and save. Your page updates after you save.</p>
+  <form id="editForm">
+    <label>Business name<input type="text" id="name" required></label>
+    <label>Tagline<input type="text" id="tagline"></label>
+    <label>Location<input type="text" id="location"></label>
+    <label>Phone number<input type="tel" id="phone"></label>
+    <label>Email<input type="email" id="email"></label>
+    <label>Viber number<input type="tel" id="viber"></label>
+    <label>Instagram link<input type="url" id="instagram"></label>
+    <label>Facebook link<input type="url" id="facebook"></label>
+    <label>Google review link<input type="url" id="review_url"></label>
+    <label>Map link<input type="url" id="map_url"></label>
+    <fieldset><legend>Show these buttons on my page</legend>
+      <label class="chk"><input type="checkbox" value="call"> Call</label>
+      <label class="chk"><input type="checkbox" value="sms"> Text (SMS)</label>
+      <label class="chk"><input type="checkbox" value="viber"> Viber</label>
+      <label class="chk"><input type="checkbox" value="instagram"> Instagram</label>
+      <label class="chk"><input type="checkbox" value="facebook"> Facebook</label>
+      <label class="chk"><input type="checkbox" value="review"> Google review</label>
+      <label class="chk"><input type="checkbox" value="map"> Map</label>
+    </fieldset>
+    <button type="submit" id="saveBtn">Save and publish</button>
+    <button type="button" id="logoutBtn" style="background:#fff;color:#000;border:2px solid #000">Log out</button>
+    <div class="msg" id="saveMsg"></div>
+  </form>
+</section>
+
+</div>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm";
+
+// Public values only. The publishable key is designed to be shown in the browser.
+const SUPABASE_URL = "https://bdjbhefcqwgbzlfrysoq.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qSICx0DcOpQVeorHaL-CZg_fTQ4I_pl";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = (id) => document.getElementById(id);
+const FIELDS = ["name","tagline","location","phone","email","viber","instagram","facebook","review_url","map_url"];
+let session = null;
+let clientRow = null;
+
+function show(view) {
+  $("loginView").classList.toggle("hidden", view !== "login");
+  $("editView").classList.toggle("hidden", view !== "edit");
+}
+
+async function loadRow() {
+  const { data, error } = await sb.from("clients").select("*").single();
+  if (error || !data) { $("saveMsg").textContent = "No contact page found for this account. Message LinkTap PH on Instagram."; return null; }
+  return data;
+}
+
+function fill(row) {
+  FIELDS.forEach((f) => { $(f).value = row[f] || ""; });
+  document.querySelectorAll('#editForm input[type=checkbox]').forEach((cb) => {
+    cb.checked = (row.show_buttons || []).includes(cb.value);
+  });
+}
+
+function readForm() {
+  const row = {};
+  FIELDS.forEach((f) => { row[f] = $(f).value.trim(); });
+  row.show_buttons = [...document.querySelectorAll('#editForm input[type=checkbox]')].filter((cb) => cb.checked).map((cb) => cb.value);
+  return row;
+}
+
+async function enterEdit() {
+  clientRow = await loadRow();
+  if (clientRow) { fill(clientRow); show("edit"); }
+  else { show("edit"); }
+}
+
+sb.auth.onAuthStateChange(async (_event, s) => {
+  session = s;
+  if (s) await enterEdit(); else show("login");
+});
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginBtn").disabled = true; $("loginMsg").textContent = "Logging in...";
+  const { error } = await sb.auth.signInWithPassword({ email: $("lemail").value.trim(), password: $("lpass").value });
+  $("loginBtn").disabled = false;
+  $("loginMsg").textContent = error ? "Wrong email or password." : "";
+});
+
+$("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); });
+
+$("editForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!clientRow) return;
+  $("saveBtn").disabled = true; $("saveMsg").textContent = "Saving...";
+  const updates = readForm();
+  const { error } = await sb.from("clients").update(updates).eq("id", clientRow.id);
+  if (error) { $("saveBtn").disabled = false; $("saveMsg").textContent = "Could not save. Please try again."; return; }
+  $("saveMsg").textContent = "Saved. Publishing your page...";
+  try {
+    const r = await fetch("/.netlify/functions/publish", { method: "POST", headers: { Authorization: "Bearer " + session.access_token } });
+    const j = await r.json();
+    $("saveMsg").textContent = r.ok ? "Done. Your page is updated." : "Saved, but publishing failed: " + (j.error || "try again later.");
+  } catch (err) {
+    $("saveMsg").textContent = "Saved, but publishing failed. Check your connection and try again.";
+  }
+  $("saveBtn").disabled = false;
+});
+</script>
+</body></html>
