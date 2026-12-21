@@ -251,6 +251,7 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:"+";font-size:22px;color:var(--blue2);line-height:1}
 details[open] summary:after{content:"–"}
 details p{margin-top:10px;color:var(--muted)}
+details.hl{border:2px solid var(--ink)}
 
 /* cta */
 .final{background:var(--ink);color:var(--bg);border-radius:32px;padding:56px 28px;text-align:center}
@@ -298,8 +299,8 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:14px;display:flex;justif
   <header class="hero" id="top">
     <div>
       <div class="eyebrow hero-in">NFC · QR · Landing pages</div>
-      <h1 class="hero-in" style="--d:.1s"><span class="l" style="color:#fff">Your business.</span><span class="l">One tap away.</span></h1>
-      <p class="lead hero-in" style="--d:.2s">NFC cards, Google review stands, QR codes and landing pages that help customers find, review and contact your business. No app needed.</p>
+      <h1 class="hero-in" style="--d:.1s"><span class="l" style="color:#fff">One tap.</span><span class="l">Found in seconds.</span></h1>
+      <p class="lead hero-in" style="--d:.2s">Everything your shop needs to be found, contacted and reviewed. NFC cards, Google review stands, QR codes and landing pages -- no app needed.</p>
       <div class="cta-row hero-in" style="--d:.3s">
         
         
@@ -398,7 +399,7 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:14px;display:flex;justif
       <div class="pf-grid">
         <div class="full"><label for="pf-name">Full name</label><input id="pf-name" name="full_name" type="text" autocomplete="name" required></div>
         <div><label for="pf-phone">Contact number</label><input id="pf-phone" name="contact_number" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX" required></div>
-        <div><label for="pf-plan">Plan</label><select id="pf-plan" name="plan" required><option value="" selected disabled>Choose a plan</option><option>Card + Contact Page (₱1,500)</option><option>Plain NFC Card (₱1,000)</option><option>Review Card (₱700)</option><option>QR Code Plan (from ₱500)</option><option>LinkTap Care monthly (₱99)</option></select></div>
+        <div><label for="pf-plan">Plan</label><select id="pf-plan" name="plan" required><option value="" selected disabled>Choose a plan</option><option>Starter Bundle (₱800)</option><option>Card + Contact Page (₱1,500)</option><option>Review Card (₱700)</option><option>QR Code Plan (from ₱500)</option><option>LinkTap Care monthly (₱99)</option></select></div>
         <div><label for="pf-ref">Reference number</label><input id="pf-ref" name="reference_number" type="text" autocomplete="off" placeholder="From your receipt" required></div>
         <div class="full"><label for="pf-shot">Receipt screenshot <i>(optional)</i></label><input id="pf-shot" name="receipt" type="file" accept="image/*"></div>
       </div>
@@ -414,7 +415,9 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:14px;display:flex;justif
 <section id="faq">
   <div class="eyebrow">FAQ</div>
   <h2>Good to know.</h2>
+  <details class="hl" open><summary>Can I update my own page?</summary><p>Yes. Every plan with a contact page comes with your own editing dashboard, so you can change your details, links and buttons yourself, anytime, from your phone. You can add it to your phone's home screen so it opens like a regular app.</p></details>
   <details><summary>Do my customers need an app?</summary><p>No. Most modern phones read NFC cards when tapped, and any phone camera can scan a QR code. Both open a normal web page.</p></details>
+  <details><summary>What's the difference between the Starter Bundle and Card + Contact Page?</summary><p>Both include two NFC cards, the editable dashboard and the home-screen app. The Starter Bundle uses our simple shared page design; Card + Contact Page gets you a page designed and customized for your business specifically.</p></details>
   <details><summary>Why is there a monthly plan?</summary><p>Your landing page needs a domain and hosting to stay online. The ₱99 monthly plan covers those running costs. The card and page itself is a separate one-time price.</p></details>
   <details><summary>How do I cancel the monthly plan?</summary><p>Message us on Instagram @linktapph before your next billing date. There is no contract and nothing renews by itself. If a payment is missed, we give a short grace period before the page goes offline.</p></details>
   <details><summary>What happens if I stop the monthly plan?</summary><p>Your landing or contact page is taken offline when the plan ends, and you can restart it any time. Review stands and cards that open Google directly keep working, since they don't need hosting.</p></details>
@@ -443,9 +446,10 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:14px;display:flex;justif
    addon:true shows the plan as the wide black monthly card. */
 var DM = "https://ig.me/m/linktapph";
 var PLANS = [
-  { name:"Card + Contact Page", price:1500, per:"one-time", tag:"One-time", blurb:"A custom-designed smart card plus a contact page for your business.",
-    items:["Two NFC cards included, so you have spares","Pick a ready-made design or customize your own","Mobile contact page: call, message, map, socials","Save-to-contacts button","Setup and testing included","Two months of hosting and domain free"], cta:"Get Card + Page", link:"", featured:true, badge:"Most popular" },
-  { name:"Plain NFC Card", price:1000, per:"one-time", tag:"One-time", blurb:"A simple NFC card that opens your contact or page when tapped.", items:["NFC business card, plain design","Tap to open your page or contact","Works with any NFC-enabled phone","Two months of hosting and domain free","Tap-tested before handover"], cta:"Get the Card", link:"" },
+  { name:"Starter Bundle", price:800, per:"one-time", tag:"One-time", blurb:"Two NFC cards and a simple contact page you can edit anytime, from your phone.",
+    items:["Two NFC cards, plus an envelope and case","Simple contact page: call, text, map, socials","Save-to-contacts button","Editable dashboard, installable as an app on your phone","Two months of hosting and domain free","Tap-tested before handover"], cta:"Get the Starter Bundle", link:"", featured:true, badge:"Most popular" },
+  { name:"Card + Contact Page", price:1500, per:"one-time", tag:"One-time", blurb:"A custom-designed smart card plus a custom-designed contact page for your business.",
+    items:["Two NFC cards included, so you have spares","Custom page design, not the shared template","Mobile contact page: call, message, map, socials","Save-to-contacts button","Editable dashboard, installable as an app on your phone","Setup and testing included","Two months of hosting and domain free"], cta:"Get Card + Page", link:"" },
   { name:"Review Card", price:700, per:"one-time", tag:"One-time", blurb:"A Google review stand or card for your counter.",
     items:["NFC chip + QR code, printed with your branding","Opens your Google review box in one tap","Tap-tested before handover"], cta:"Get the Review Card", link:"" },
   { name:"QR Code Plan", price:500, per:"from", tag:"One-time", blurb:"A QR code linked to your page, ready to print as a sticker or sign.", items:["Ready to print as a sticker, sign or tarpaulin","Final price depends on the design"], cta:"Get the QR Code", link:"#pf" },
