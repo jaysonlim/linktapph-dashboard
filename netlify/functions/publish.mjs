@@ -51,11 +51,19 @@ function clientPage(c) {
   // No "download" attribute on purpose: on iOS Safari that forces a raw file
   // save instead of the "Add Contact" preview; leaving it off lets both iOS
   // and Android hand the vCard straight to the phone's own contacts app.
+  //
+  // target="_blank" here is also deliberate, unlike the dashboard's own links:
+  // when this page is opened inside a stripped-down "installed app" webview
+  // (e.g. the owner tapping "View my live page" from inside their installed
+  // dashboard), that shell can't process a data: URI vCard at all and the tap
+  // does nothing. Forcing it into a full browser tab makes the Add Contact
+  // sheet work everywhere, including the normal case of a customer who scans
+  // the NFC card or QR code straight into Safari/Chrome.
   const vcardHref = `data:text/vcard;charset=utf-8;base64,${Buffer.from(vcard(c), "utf8").toString("base64")}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.name)} | Contact</title>
 <style>body{margin:0;font-family:Inter,Arial,sans-serif;color:#0a0a0a}.wrap{max-width:440px;margin:0 auto;padding:40px 20px 56px;text-align:center}.logo{width:96px;height:96px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font:700 34px Poppins,Arial,sans-serif;margin:0 auto}h1{font:700 28px Poppins,Arial,sans-serif;margin:18px 0 4px}.tag{color:#5b5b63;margin:0 0 6px}.loc{color:#5b5b63;font-size:14px;margin:0 0 26px}.pb{display:block;padding:15px 18px;border-radius:999px;border:2px solid #000;text-decoration:none;color:#000;font:600 16px Poppins,Arial,sans-serif;margin:12px 0}.pb.solid{background:#000;color:#fff}.foot{margin-top:34px;font-size:12px;color:#9a9aa3}.foot a{color:inherit;text-decoration:none}</style></head>
 <body><main class="wrap"><div class="logo">${esc(initials)}</div><h1>${esc(c.name)}</h1><p class="tag">${esc(c.tagline)}</p><p class="loc">${esc(c.location)}</p>
-<a class="pb solid" href="${vcardHref}">Save my contact</a>
+<a class="pb solid" href="${vcardHref}" target="_blank" rel="noopener">Save my contact</a>
 ${buttons(c)}
 <p class="foot"><a href="/dashboard/">Powered by LinkTap PH</a></p></main></body></html>`;
 }
