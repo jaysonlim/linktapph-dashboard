@@ -92,10 +92,22 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
+// Supabase's free-tier server occasionally takes a while to answer the first
+// request after it's been idle (a cold start), which looks identical to a real
+// hang. Rather than fail on one slow attempt, try again once before giving up.
+async function withRetry(makePromise, ms, label) {
+  try {
+    return await withTimeout(makePromise(), ms, label);
+  } catch (err) {
+    console.warn("[dash] " + label + ": first attempt failed, retrying once", err);
+    return await withTimeout(makePromise(), ms, label);
+  }
+}
+
 async function loadRow() {
   console.log("[dash] loadRow: start");
   try {
-    const { data, error } = await withTimeout(sb.from("clients").select("*").single(), 10000, "loadRow");
+    const { data, error } = await withRetry(() => sb.from("clients").select("*").single(), 15000, "loadRow");
     console.log("[dash] loadRow: result", { data, error });
     if (error || !data) { $("saveMsg").textContent = "No contact page found for this account. Message LinkTap PH on Instagram."; return null; }
     return data;
@@ -139,9 +151,9 @@ $("loginForm").addEventListener("submit", async (e) => {
   console.log("[dash] login: submit");
   $("loginBtn").disabled = true; $("loginMsg").textContent = "Logging in...";
   try {
-    const { error } = await withTimeout(
-      sb.auth.signInWithPassword({ email: $("lemail").value.trim(), password: $("lpass").value }),
-      10000, "signInWithPassword"
+    const { error } = await withRetry(
+      () => sb.auth.signInWithPassword({ email: $("lemail").value.trim(), password: $("lpass").value }),
+      15000, "signInWithPassword"
     );
     console.log("[dash] login: result", error);
     $("loginMsg").textContent = error ? "Wrong email or password." : "";
@@ -161,9 +173,9 @@ $("editForm").addEventListener("submit", async (e) => {
   $("saveBtn").disabled = true; $("saveMsg").textContent = "Saving...";
   const updates = readForm();
   try {
-    const { error } = await withTimeout(
-      sb.from("clients").update(updates).eq("id", clientRow.id),
-      10000, "save"
+    const { error } = await withRetry(
+      () => sb.from("clients").update(updates).eq("id", clientRow.id),
+      15000, "save"
     );
     console.log("[dash] save: result", error);
     if (error) { $("saveBtn").disabled = false; $("saveMsg").textContent = "Could not save. Please try again."; return; }

@@ -74,6 +74,15 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
+async function withRetry(makePromise, ms, label) {
+  try {
+    return await withTimeout(makePromise(), ms, label);
+  } catch (err) {
+    console.warn("[admin] " + label + ": first attempt failed, retrying once", err);
+    return await withTimeout(makePromise(), ms, label);
+  }
+}
+
 function slugify(s) {
   return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
@@ -87,9 +96,9 @@ $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("loginBtn").disabled = true; $("loginMsg").textContent = "Logging in...";
   try {
-    const { error } = await withTimeout(
-      sb.auth.signInWithPassword({ email: $("lemail").value.trim(), password: $("lpass").value }),
-      10000, "signInWithPassword"
+    const { error } = await withRetry(
+      () => sb.auth.signInWithPassword({ email: $("lemail").value.trim(), password: $("lpass").value }),
+      15000, "signInWithPassword"
     );
     $("loginMsg").textContent = error ? "Wrong email or password." : "";
   } catch (err) {
