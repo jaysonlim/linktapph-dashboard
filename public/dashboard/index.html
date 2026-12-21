@@ -37,6 +37,18 @@ button[disabled]{opacity:.6}
     <label>Password<input type="password" id="lpass" required autocomplete="current-password"></label>
     <button type="submit" id="loginBtn">Log in</button>
     <div class="msg" id="loginMsg"></div>
+    <a href="#" id="forgotLink" style="display:block;text-align:center;margin-top:4px;font:600 14px Poppins,Arial,sans-serif;color:#0a0a0a;text-decoration:underline">Forgot password?</a>
+    <div class="msg" id="forgotMsg"></div>
+  </form>
+</section>
+
+<section id="resetView" class="hidden">
+  <h1>Set a new password</h1>
+  <p class="sub">Choose a new password for your account.</p>
+  <form id="resetForm">
+    <label>New password<input type="password" id="newpass" required autocomplete="new-password" minlength="6"></label>
+    <button type="submit" id="resetBtn">Save new password</button>
+    <div class="msg" id="resetMsg"></div>
   </form>
 </section>
 
@@ -110,6 +122,7 @@ let clientRow = null;
 function show(view) {
   $("loginView").classList.toggle("hidden", view !== "login");
   $("editView").classList.toggle("hidden", view !== "edit");
+  $("resetView").classList.toggle("hidden", view !== "reset");
 }
 
 function withTimeout(promise, ms, label) {
@@ -203,6 +216,9 @@ sb.auth.onAuthStateChange(async (_event, s) => {
   console.log("[dash] onAuthStateChange", _event, !!s);
   session = s;
   if (!s) { clientRow = null; show("login"); return; }
+  // A password-reset link lands here with a valid session but no business row
+  // loaded yet -- send them to set a new password first, not straight into edit.
+  if (_event === "PASSWORD_RECOVERY") { show("reset"); return; }
   // Supabase fires this on routine background token refreshes too (e.g. when the
   // tab regains focus), not just on an actual login. Reloading the row and
   // rebuilding the form then would discard unsaved edits and could race with an
@@ -227,6 +243,47 @@ $("loginForm").addEventListener("submit", async (e) => {
     $("loginMsg").textContent = "Login timed out: " + err.message + ". Please try again.";
   }
   $("loginBtn").disabled = false;
+});
+
+$("forgotLink").addEventListener("click", async (e) => {
+  e.preventDefault();
+  const email = $("lemail").value.trim();
+  if (!email) { $("forgotMsg").textContent = "Type your email above first, then tap Forgot password again."; return; }
+  $("forgotLink").style.pointerEvents = "none";
+  $("forgotMsg").textContent = "Sending...";
+  try {
+    const { error } = await withTimeout(
+      sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/dashboard/" }),
+      15000, "resetPasswordForEmail"
+    );
+    // Supabase doesn't reveal whether the email exists either way, so the
+    // message is the same regardless -- that's expected, not a bug.
+    $("forgotMsg").textContent = error ? "Could not send reset email: " + error.message : "Check your email for a reset link.";
+  } catch (err) {
+    console.error("[dash] forgot password: failed", err);
+    $("forgotMsg").textContent = "Timed out: " + err.message + ". Please try again.";
+  }
+  $("forgotLink").style.pointerEvents = "";
+});
+
+$("resetForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("resetBtn").disabled = true; $("resetMsg").textContent = "Saving...";
+  try {
+    const { error } = await withTimeout(
+      sb.auth.updateUser({ password: $("newpass").value }),
+      15000, "updateUser"
+    );
+    if (error) { $("resetMsg").textContent = "Could not set password: " + error.message; $("resetBtn").disabled = false; return; }
+    // Already signed in with the fresh password at this point -- go straight
+    // into the dashboard instead of making them log in again.
+    $("resetMsg").textContent = "Password updated.";
+    await enterEdit();
+  } catch (err) {
+    console.error("[dash] reset password: failed", err);
+    $("resetMsg").textContent = "Timed out: " + err.message + ". Please try again.";
+  }
+  $("resetBtn").disabled = false;
 });
 
 $("logoutBtn").addEventListener("click", async () => {
