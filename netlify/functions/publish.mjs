@@ -28,14 +28,34 @@ function buttons(c) {
   if (show.has("store") && c.store_url) out.push([c.store_url, "Shop our store"]);
   if (show.has("review") && c.review_url) out.push([c.review_url, "Leave us a Google review"]);
   if (show.has("map") && c.map_url) out.push([c.map_url, "View on map"]);
-  return out.map(([href, label], i) => `<a class="pb${i === 0 ? " solid" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("\n");
+  // "Save my contact" (below) is the solid, primary button now, so the rest stay outlined.
+  return out.map(([href, label]) => `<a class="pb" href="${esc(href)}">${esc(label)}</a>`).join("\n");
+}
+
+// RFC 6350 requires backslash, comma, semicolon and newline to be escaped inside a field value.
+const vcardEscape = (s = "") => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+
+function vcard(c) {
+  const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${vcardEscape(c.name)}`, `ORG:${vcardEscape(c.name)}`];
+  if (c.tagline) lines.push(`NOTE:${vcardEscape(c.tagline)}`);
+  if (c.phone) lines.push(`TEL;TYPE=CELL,VOICE:${vcardEscape(c.phone)}`);
+  if (c.email) lines.push(`EMAIL:${vcardEscape(c.email)}`);
+  if (c.website) lines.push(`URL:${vcardEscape(c.website)}`);
+  if (c.location) lines.push(`ADR;TYPE=WORK:;;${vcardEscape(c.location)};;;;`);
+  lines.push("END:VCARD");
+  return lines.join("\r\n");
 }
 
 function clientPage(c) {
   const initials = (c.name || "").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase();
+  // No "download" attribute on purpose: on iOS Safari that forces a raw file
+  // save instead of the "Add Contact" preview; leaving it off lets both iOS
+  // and Android hand the vCard straight to the phone's own contacts app.
+  const vcardHref = `data:text/vcard;charset=utf-8;base64,${Buffer.from(vcard(c), "utf8").toString("base64")}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.name)} | Contact</title>
 <style>body{margin:0;font-family:Inter,Arial,sans-serif;color:#0a0a0a}.wrap{max-width:440px;margin:0 auto;padding:40px 20px 56px;text-align:center}.logo{width:96px;height:96px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font:700 34px Poppins,Arial,sans-serif;margin:0 auto}h1{font:700 28px Poppins,Arial,sans-serif;margin:18px 0 4px}.tag{color:#5b5b63;margin:0 0 6px}.loc{color:#5b5b63;font-size:14px;margin:0 0 26px}.pb{display:block;padding:15px 18px;border-radius:999px;border:2px solid #000;text-decoration:none;color:#000;font:600 16px Poppins,Arial,sans-serif;margin:12px 0}.pb.solid{background:#000;color:#fff}.foot{margin-top:34px;font-size:12px;color:#9a9aa3}.foot a{color:inherit;text-decoration:none}</style></head>
 <body><main class="wrap"><div class="logo">${esc(initials)}</div><h1>${esc(c.name)}</h1><p class="tag">${esc(c.tagline)}</p><p class="loc">${esc(c.location)}</p>
+<a class="pb solid" href="${vcardHref}">Save my contact</a>
 ${buttons(c)}
 <p class="foot"><a href="/dashboard/">Powered by LinkTap PH</a></p></main></body></html>`;
 }
