@@ -69,7 +69,12 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://bdjbhefcqwgbzlfrysoq.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qSICx0DcOpQVeorHaL-CZg_fTQ4I_pl";
 
-const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// Bypass the cross-tab Web Locks coordination. It can get stuck forever if an
+// earlier tab left a lock held (seen as "Logging in..." never finishing, with
+// no console error). This app is single-user-per-browser, so we don't need it.
+const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { lock: async (_name, _acquireTimeout, fn) => fn() },
+});
 const $ = (id) => document.getElementById(id);
 const FIELDS = ["name","tagline","location","phone","email","viber","instagram","facebook","review_url","map_url"];
 let session = null;
@@ -80,10 +85,25 @@ function show(view) {
   $("editView").classList.toggle("hidden", view !== "edit");
 }
 
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out after " + ms + "ms")), ms)),
+  ]);
+}
+
 async function loadRow() {
-  const { data, error } = await sb.from("clients").select("*").single();
-  if (error || !data) { $("saveMsg").textContent = "No contact page found for this account. Message LinkTap PH on Instagram."; return null; }
-  return data;
+  console.log("[dash] loadRow: start");
+  try {
+    const { data, error } = await withTimeout(sb.from("clients").select("*").single(), 10000, "loadRow");
+    console.log("[dash] loadRow: result", { data, error });
+    if (error || !data) { $("saveMsg").textContent = "No contact page found for this account. Message LinkTap PH on Instagram."; return null; }
+    return data;
+  } catch (err) {
+    console.error("[dash] loadRow: failed", err);
+    $("saveMsg").textContent = "Could not load your page: " + err.message;
+    return null;
+  }
 }
 
 function fill(row) {
@@ -101,22 +121,35 @@ function readForm() {
 }
 
 async function enterEdit() {
+  console.log("[dash] enterEdit: start");
   clientRow = await loadRow();
-  if (clientRow) { fill(clientRow); show("edit"); }
-  else { show("edit"); }
+  if (clientRow) { fill(clientRow); }
+  show("edit");
+  console.log("[dash] enterEdit: done", clientRow);
 }
 
 sb.auth.onAuthStateChange(async (_event, s) => {
+  console.log("[dash] onAuthStateChange", _event, !!s);
   session = s;
   if (s) await enterEdit(); else show("login");
 });
 
 $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  console.log("[dash] login: submit");
   $("loginBtn").disabled = true; $("loginMsg").textContent = "Logging in...";
-  const { error } = await sb.auth.signInWithPassword({ email: $("lemail").value.trim(), password: $("lpass").value });
+  try {
+    const { error } = await withTimeout(
+      sb.auth.signInWithPassword({ email: $("lemail").value.trim(), password: $("lpass").value }),
+      10000, "signInWithPassword"
+    );
+    console.log("[dash] login: result", error);
+    $("loginMsg").textContent = error ? "Wrong email or password." : "";
+  } catch (err) {
+    console.error("[dash] login: failed", err);
+    $("loginMsg").textContent = "Login timed out: " + err.message + ". Please try again.";
+  }
   $("loginBtn").disabled = false;
-  $("loginMsg").textContent = error ? "Wrong email or password." : "";
 });
 
 $("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); });
