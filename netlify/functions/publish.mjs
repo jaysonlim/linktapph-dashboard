@@ -42,7 +42,10 @@ async function getUser(token) {
 
 async function getAllClients() {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/clients?select=*`, { headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` } });
-  if (!r.ok) throw new Error("Could not read clients");
+  if (!r.ok) {
+    const body = await r.text().catch(() => "");
+    throw new Error(`Could not read clients (HTTP ${r.status}): ${body.slice(0, 300)}`);
+  }
   return r.json();
 }
 
@@ -91,6 +94,14 @@ export default async (req) => {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
   const user = token ? await getUser(token) : null;
   if (!user?.id) return Response.json({ error: "Please log in again." }, { status: 401 });
+  const missing = [
+    !SUPABASE_URL && "SUPABASE_URL",
+    !PUBLISHABLE && "SUPABASE_PUBLISHABLE_KEY",
+    !SECRET && "SUPABASE_SECRET_KEY",
+    !NETLIFY_TOKEN && "NETLIFY_TOKEN",
+    !NETLIFY_SITE_ID && "NETLIFY_SITE_ID",
+  ].filter(Boolean);
+  if (missing.length) return Response.json({ error: "Missing environment variable(s): " + missing.join(", ") }, { status: 500 });
   try {
     const clients = await getAllClients();
     const deployId = await deploy(buildFiles(clients));
