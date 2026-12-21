@@ -4,6 +4,8 @@
 // screenshot is still kept so the owner can spot-check it afterward in the
 // admin page and shut a page off (see set-client-status.mjs) if one turns
 // out to be fake.
+import { getAllClients, buildFiles, deploy } from "../lib/site-builder.mjs";
+
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SECRET = process.env.SUPABASE_SECRET_KEY;
 
@@ -102,5 +104,23 @@ export default async (req) => {
     return Response.json({ error: `Your login was created, but saving your page failed (HTTP ${rowRes.status}): ${t.slice(0, 200)}. Message LinkTap PH on Instagram with your email so we can fix it.` }, { status: 500 });
   }
 
-  return Response.json({ ok: true, slug });
+  // The row alone doesn't make the page live -- the static site only
+  // reflects whatever was last deployed. Without this, a self-signup's page
+  // wouldn't actually exist until they happened to open the dashboard and
+  // hit "Save and publish" themselves, despite being told it's live now.
+  let published = true;
+  try {
+    const clients = await getAllClients();
+    await deploy(buildFiles(clients));
+  } catch (err) {
+    console.error("[signup] auto-publish failed", err);
+    published = false;
+  }
+
+  return Response.json({
+    ok: true,
+    slug,
+    published,
+    warning: published ? undefined : "Account created, but the page may take a few minutes to appear -- opening the dashboard and saving once will publish it right away.",
+  });
 };

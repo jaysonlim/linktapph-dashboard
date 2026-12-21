@@ -173,7 +173,9 @@ $("signupForm").addEventListener("submit", async (e) => {
     // a password they just set a second ago.
     try { await withTimeout(sb.auth.signInWithPassword({ email, password }), 15000, "auto sign-in"); } catch (err) { console.error("[signup] auto sign-in failed", err); }
 
-    $("doneMsg").textContent = "Your page is live at linktapph.netlify.app/" + j.slug + "/. Log in to the dashboard any time to edit it.";
+    $("doneMsg").textContent = j.warning
+      ? j.warning
+      : "Your page is live at linktapph.netlify.app/" + j.slug + "/. Log in to the dashboard any time to edit it.";
     $("formView").classList.add("hidden");
     $("doneView").classList.remove("hidden");
   } catch (err) {
