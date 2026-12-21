@@ -26,6 +26,12 @@ button[disabled]{opacity:.6}
 .result{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:8px}
 .result a{color:var(--ink)}
 .result code{background:#f4f4f5;padding:2px 6px;border-radius:6px}
+.signup-row{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.signup-row img{width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.signup-row .info{flex:1;min-width:160px}
+.signup-row .status-active{color:#1a7a3a;font-weight:600}
+.signup-row .status-suspended{color:#e0262a;font-weight:600}
+.signup-row button{padding:8px 14px;font-size:13px}
 </style></head>
 <body><div class="wrap">
 
@@ -52,6 +58,12 @@ button[disabled]{opacity:.6}
     <div class="msg" id="addMsg"></div>
   </form>
   <div class="result hidden" id="result"></div>
+
+  <h1 style="margin-top:36px">Self-service signups</h1>
+  <p class="sub">These clients signed themselves up at /signup/ and are live immediately. Check their payment screenshot here and turn a page off if one turns out fake -- it stays reversible.</p>
+  <button type="button" id="loadSignupsBtn">Load signups</button>
+  <div id="signupsList"></div>
+
   <p class="sub" style="margin-top:28px">
     <a href="#" id="logoutBtn">Log out</a>
   </p>
@@ -154,5 +166,64 @@ $("addForm").addEventListener("submit", async (e) => {
   }
   $("addBtn").disabled = false;
 });
+
+function renderSignups(clients) {
+  const list = $("signupsList");
+  if (!clients.length) { list.innerHTML = "<p class=\"sub\">No self-service signups yet.</p>"; return; }
+  list.innerHTML = "";
+  for (const c of clients) {
+    const row = document.createElement("div");
+    row.className = "signup-row";
+    const img = c.proofUrl
+      ? "<a href=\"" + c.proofUrl + "\" target=\"_blank\" rel=\"noopener\"><img src=\"" + c.proofUrl + "\" alt=\"Payment screenshot for " + c.name + "\"></a>"
+      : "<p class=\"sub\" style=\"width:90px\">No screenshot</p>";
+    const statusClass = c.status === "suspended" ? "status-suspended" : "status-active";
+    const toggleLabel = c.status === "suspended" ? "Turn page back on" : "Turn page off";
+    const nextStatus = c.status === "suspended" ? "active" : "suspended";
+    row.innerHTML =
+      img +
+      "<div class=\"info\"><strong>" + c.name + "</strong><br>" +
+      "<a href=\"/" + c.slug + "/\" target=\"_blank\">/" + c.slug + "/</a><br>" +
+      "<span class=\"" + statusClass + "\">" + c.status + "</span></div>" +
+      "<button type=\"button\" data-id=\"" + c.id + "\" data-next=\"" + nextStatus + "\">" + toggleLabel + "</button>";
+    list.appendChild(row);
+  }
+  list.querySelectorAll("button[data-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const r = await withTimeout(fetch("/.netlify/functions/set-client-status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+          body: JSON.stringify({ id: btn.dataset.id, status: btn.dataset.next }),
+        }), 15000, "set-client-status");
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { alert(j.error || "Could not update."); btn.disabled = false; return; }
+        await loadSignups();
+      } catch (err) {
+        alert("Timed out: " + err.message);
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+async function loadSignups() {
+  $("loadSignupsBtn").disabled = true;
+  $("signupsList").innerHTML = "<p class=\"sub\">Loading...</p>";
+  try {
+    const r = await withTimeout(fetch("/.netlify/functions/list-signups", {
+      headers: { Authorization: "Bearer " + session.access_token },
+    }), 15000, "list-signups");
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $("signupsList").innerHTML = "<p class=\"sub\">" + (j.error || "Could not load signups.") + "</p>"; return; }
+    renderSignups(j.clients || []);
+  } catch (err) {
+    $("signupsList").innerHTML = "<p class=\"sub\">Timed out: " + err.message + "</p>";
+  }
+  $("loadSignupsBtn").disabled = false;
+}
+
+$("loadSignupsBtn").addEventListener("click", loadSignups);
 </script>
 </body></html>

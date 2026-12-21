@@ -90,7 +90,7 @@ async function getAllClients() {
 function buildFiles(clients) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const siteDir = join(root, "site");
-  const publicSubdirs = ["dashboard", "admin"];
+  const publicSubdirs = ["dashboard", "admin", "signup"];
   const files = {};
   for (const name of readdirSync(siteDir)) {
     if (name.endsWith(".txt")) continue;
@@ -104,6 +104,10 @@ function buildFiles(clients) {
   }
   for (const c of clients) {
     if (!c.slug) continue;
+    // A suspended client's page is taken down even if their row still has
+    // content saved -- used to shut off a self-service signup after the
+    // fact if its payment screenshot turns out fake.
+    if (c.status === "suspended") continue;
     files[`/${c.slug}/index.html`] = Buffer.from(clientPage(c), "utf8");
   }
   return files;

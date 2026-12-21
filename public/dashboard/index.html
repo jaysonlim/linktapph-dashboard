@@ -38,6 +38,7 @@ button[disabled]{opacity:.6}
     <button type="submit" id="loginBtn">Log in</button>
     <div class="msg" id="loginMsg"></div>
     <a href="#" id="forgotLink" style="display:block;text-align:center;margin-top:4px;font:600 14px Poppins,Arial,sans-serif;color:#0a0a0a;text-decoration:underline">Forgot password?</a>
+    <a href="/signup/" style="display:block;text-align:center;margin-top:8px;font:600 14px Poppins,Arial,sans-serif;color:#0a0a0a;text-decoration:underline">New here? Sign up</a>
     <div class="msg" id="forgotMsg"></div>
   </form>
 </section>
@@ -55,6 +56,7 @@ button[disabled]{opacity:.6}
 <section id="editView" class="hidden">
   <h1>Edit your contact page</h1>
   <p class="sub">Change your details and save. Your page updates after you save.</p>
+  <div class="msg" id="suspendedMsg" style="display:none;background:#fdecea;border:2px solid #e0262a;color:#8a1414;padding:10px;border-radius:8px;margin-bottom:12px;font:600 14px Poppins,Arial,sans-serif">Your page is currently off. Message LinkTap PH on Instagram if you think this is a mistake.</div>
   <form id="editForm">
     <label>Business name<input type="text" id="name" required></label>
     <label>Tagline<input type="text" id="tagline"></label>
@@ -193,6 +195,12 @@ function fill(row) {
   } else {
     viewLink.classList.add("hidden");
   }
+  // A suspended account can still log in and look at its saved details, but
+  // can't save or publish -- their live page is taken down regardless.
+  const suspended = row.status === "suspended";
+  $("suspendedMsg").style.display = suspended ? "block" : "none";
+  $("saveBtn").disabled = suspended;
+  if (suspended) viewLink.classList.add("hidden");
 }
 
 function readForm() {
