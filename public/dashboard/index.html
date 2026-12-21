@@ -78,6 +78,7 @@ button[disabled]{opacity:.6}
     <button type="submit" id="saveBtn">Save and publish</button>
     <button type="button" id="logoutBtn" style="background:#fff;color:#000;border:2px solid #000">Log out</button>
     <div class="msg" id="saveMsg"></div>
+    <a id="viewLiveLink" href="#" target="_blank" rel="noopener" class="hidden" style="display:block;text-align:center;margin-top:14px;font:600 14px Poppins,Arial,sans-serif;color:#0a0a0a;text-decoration:underline">View my live page</a>
   </form>
 </section>
 
@@ -143,6 +144,13 @@ function fill(row) {
   document.querySelectorAll('#editForm input[type=checkbox]').forEach((cb) => {
     cb.checked = (row.show_buttons || []).includes(cb.value);
   });
+  const viewLink = $("viewLiveLink");
+  if (row.slug) {
+    viewLink.href = "/" + row.slug + "/";
+    viewLink.classList.remove("hidden");
+  } else {
+    viewLink.classList.add("hidden");
+  }
 }
 
 function readForm() {
