@@ -143,7 +143,13 @@ async function enterEdit() {
 sb.auth.onAuthStateChange(async (_event, s) => {
   console.log("[dash] onAuthStateChange", _event, !!s);
   session = s;
-  if (s) await enterEdit(); else show("login");
+  if (!s) { clientRow = null; show("login"); return; }
+  // Supabase fires this on routine background token refreshes too (e.g. when the
+  // tab regains focus), not just on an actual login. Reloading the row and
+  // rebuilding the form then would discard unsaved edits and could race with an
+  // in-flight save. Only run the "just logged in" routine on a real sign-in.
+  if (_event === "TOKEN_REFRESHED" || _event === "USER_UPDATED") return;
+  await enterEdit();
 });
 
 $("loginForm").addEventListener("submit", async (e) => {
@@ -172,9 +178,10 @@ $("editForm").addEventListener("submit", async (e) => {
   console.log("[dash] save: submit");
   $("saveBtn").disabled = true; $("saveMsg").textContent = "Saving...";
   const updates = readForm();
+  const rowId = clientRow.id;
   try {
     const { error } = await withRetry(
-      () => sb.from("clients").update(updates).eq("id", clientRow.id),
+      () => sb.from("clients").update(updates).eq("id", rowId),
       15000, "save"
     );
     console.log("[dash] save: result", error);
