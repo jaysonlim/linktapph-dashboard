@@ -28,7 +28,7 @@ export default async (req) => {
   }
 
   const r = await fetch(
-    `${SUPABASE_URL}/rest/v1/clients?created_via=eq.signup&select=id,slug,name,status,payment_proof_path&order=slug.asc`,
+    `${SUPABASE_URL}/rest/v1/clients?created_via=eq.signup&select=id,slug,name,status,payment_proof_path,phone,delivery_address&order=slug.asc`,
     { headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` } }
   );
   if (!r.ok) {

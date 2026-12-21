@@ -31,7 +31,7 @@ button[disabled]{opacity:.6}
   <p class="sub">Pay with GCash or Maya, attach your screenshot, and your page goes live right away.</p>
 
   <div class="note">
-    <strong>One-time payment.</strong> Scan either QR code for the plan amount you agreed with LinkTap PH (or message us on Instagram first if you haven't picked a plan).
+    <strong>Plan price + ₱200 delivery.</strong> Scan either QR code and send your plan amount plus a flat ₱200 for delivery of your NFC cards (Luzon-wide), all in one payment. Message us on Instagram first if you haven't picked a plan.
   </div>
   <div class="qrs">
     <div><img src="/qr-gcash.png" alt="GCash InstaPay QR code for LinkTap PH"><h3>GCash</h3></div>
@@ -43,6 +43,8 @@ button[disabled]{opacity:.6}
     <label>Page address<input type="text" id="slug" required placeholder="yourbusiness"></label>
     <label>Email (this becomes your login)<input type="email" id="email" required autocomplete="username"></label>
     <label>Password<input type="password" id="password" required minlength="6" autocomplete="new-password"></label>
+    <label>Phone number<input type="tel" id="phone" required autocomplete="tel" placeholder="09XX XXX XXXX"></label>
+    <label>Delivery address (for your NFC cards)<input type="text" id="delivery_address" required autocomplete="street-address" placeholder="House/unit, street, barangay, city, province"></label>
     <label>GCash or Maya payment screenshot
       <input type="file" id="screenshot" accept="image/*" required>
       <img id="preview" class="preview hidden" alt="Payment screenshot preview">
@@ -136,6 +138,8 @@ $("signupForm").addEventListener("submit", async (e) => {
   const slug = slugify($("slug").value);
   const email = $("email").value.trim();
   const password = $("password").value;
+  const phone = $("phone").value.trim();
+  const deliveryAddress = $("delivery_address").value.trim();
   const file = $("screenshot").files[0];
 
   if (!file) { $("signupMsg").textContent = "Please attach your payment screenshot."; return; }
@@ -154,7 +158,7 @@ $("signupForm").addEventListener("submit", async (e) => {
       fetch("/.netlify/functions/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug, email, password, screenshotBase64, screenshotMime }),
+        body: JSON.stringify({ name, slug, email, password, phone, deliveryAddress, screenshotBase64, screenshotMime }),
       }),
       20000, "signup"
     );

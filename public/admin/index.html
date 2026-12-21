@@ -184,7 +184,10 @@ function renderSignups(clients) {
       img +
       "<div class=\"info\"><strong>" + c.name + "</strong><br>" +
       "<a href=\"/" + c.slug + "/\" target=\"_blank\">/" + c.slug + "/</a><br>" +
-      "<span class=\"" + statusClass + "\">" + c.status + "</span></div>" +
+      "<span class=\"" + statusClass + "\">" + c.status + "</span><br>" +
+      (c.phone ? "Phone: " + c.phone + "<br>" : "") +
+      (c.delivery_address ? "Ship to: " + c.delivery_address : "") +
+      "</div>" +
       "<button type=\"button\" data-id=\"" + c.id + "\" data-next=\"" + nextStatus + "\">" + toggleLabel + "</button>";
     list.appendChild(row);
   }

@@ -27,14 +27,19 @@ export default async (req) => {
   const password = String(body.password || "");
   const name = String(body.name || "").trim();
   const slug = slugify(body.slug || body.name);
+  const phone = String(body.phone || "").trim();
+  const deliveryAddress = String(body.deliveryAddress || "").trim();
   const screenshotBase64 = String(body.screenshotBase64 || "");
   const screenshotMime = String(body.screenshotMime || "image/jpeg");
 
   if (!email || !password || !name || !slug) {
-    return Response.json({ error: "Please fill in your business name, email and password." }, { status: 400 });
+    return Response.json({ error: "Please fill in your name or business name, email and password." }, { status: 400 });
   }
   if (password.length < 6) {
     return Response.json({ error: "Password must be at least 6 characters." }, { status: 400 });
+  }
+  if (!phone || !deliveryAddress) {
+    return Response.json({ error: "Please fill in your phone number and delivery address so we can ship your cards." }, { status: 400 });
   }
   if (!screenshotBase64) {
     return Response.json({ error: "Please attach your GCash or Maya payment screenshot." }, { status: 400 });
@@ -90,7 +95,7 @@ export default async (req) => {
   const rowRes = await fetch(`${SUPABASE_URL}/rest/v1/clients`, {
     method: "POST",
     headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ id: newId, slug, name, status: "active", payment_proof_path: proofPath, created_via: "signup" }),
+    body: JSON.stringify({ id: newId, slug, name, phone, delivery_address: deliveryAddress, status: "active", payment_proof_path: proofPath, created_via: "signup" }),
   });
   if (!rowRes.ok) {
     const t = await rowRes.text().catch(() => "");
