@@ -198,7 +198,26 @@ $("loginForm").addEventListener("submit", async (e) => {
   $("loginBtn").disabled = false;
 });
 
-$("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); });
+$("logoutBtn").addEventListener("click", async () => {
+  console.log("[dash] logout: start");
+  $("logoutBtn").disabled = true;
+  $("saveMsg").textContent = "Logging out...";
+  try {
+    // scope:"local" only clears this device's session and doesn't wait on a
+    // round trip to Supabase, so it can't hang the way a signOut() that also
+    // revokes the session server-side can on a slow connection.
+    await withTimeout(sb.auth.signOut({ scope: "local" }), 8000, "signOut");
+    console.log("[dash] logout: done");
+  } catch (err) {
+    console.error("[dash] logout: failed", err);
+    // onAuthStateChange may not have fired yet (that's the timeout), so force
+    // the UI back to the login screen rather than leaving the button stuck.
+    session = null; clientRow = null;
+    $("saveMsg").textContent = "";
+    show("login");
+  }
+  $("logoutBtn").disabled = false;
+});
 
 $("editForm").addEventListener("submit", async (e) => {
   e.preventDefault();
