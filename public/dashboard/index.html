@@ -77,6 +77,7 @@ button[disabled]{opacity:.6}
     </fieldset>
     <button type="submit" id="saveBtn">Save and publish</button>
     <button type="button" id="logoutBtn" style="background:#fff;color:#000;border:2px solid #000">Log out</button>
+    <button type="button" id="retryLoadBtn" class="hidden" style="background:#fff;color:#000;border:2px solid #000">Try again</button>
     <div class="msg" id="saveMsg"></div>
     <!-- No target="_blank": on an installed home-screen app, that would kick the
          visitor out to Safari/Chrome's own browser tab instead of staying full-screen
@@ -130,15 +131,32 @@ async function withRetry(makePromise, ms, label) {
   }
 }
 
+// Keeps the last row that loaded successfully, per account, in this browser.
+// If a later load times out (slow mobile connection, flaky network, etc. --
+// not something we can fix from here), the form still fills with the last
+// known details instead of sitting blank, and a Try again button lets the
+// owner retry the network call without force-closing the app.
+function cacheKey() { return "linktap_row_" + (session && session.user ? session.user.id : "anon"); }
+function readCache() { try { return JSON.parse(localStorage.getItem(cacheKey()) || "null"); } catch { return null; } }
+function writeCache(row) { try { localStorage.setItem(cacheKey(), JSON.stringify(row)); } catch {} }
+
 async function loadRow() {
   console.log("[dash] loadRow: start");
   try {
     const { data, error } = await withRetry(() => sb.from("clients").select("*").single(), 15000, "loadRow");
     console.log("[dash] loadRow: result", { data, error });
     if (error || !data) { $("saveMsg").textContent = "No contact page found for this account. Message LinkTap PH on Instagram."; return null; }
+    writeCache(data);
+    $("saveMsg").textContent = "";
     return data;
   } catch (err) {
     console.error("[dash] loadRow: failed", err);
+    const cached = readCache();
+    $("retryLoadBtn").classList.remove("hidden");
+    if (cached) {
+      $("saveMsg").textContent = "Couldn't reach the server (" + err.message + "). Showing your last saved details below -- tap Try again once you have a better connection.";
+      return cached;
+    }
     $("saveMsg").textContent = "Could not load your page: " + err.message;
     return null;
   }
@@ -167,11 +185,19 @@ function readForm() {
 
 async function enterEdit() {
   console.log("[dash] enterEdit: start");
+  $("retryLoadBtn").classList.add("hidden");
   clientRow = await loadRow();
   if (clientRow) { fill(clientRow); }
   show("edit");
   console.log("[dash] enterEdit: done", clientRow);
 }
+
+$("retryLoadBtn").addEventListener("click", async () => {
+  $("retryLoadBtn").disabled = true;
+  $("saveMsg").textContent = "Trying again...";
+  await enterEdit();
+  $("retryLoadBtn").disabled = false;
+});
 
 sb.auth.onAuthStateChange(async (_event, s) => {
   console.log("[dash] onAuthStateChange", _event, !!s);
