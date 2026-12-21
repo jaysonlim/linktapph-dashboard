@@ -42,16 +42,28 @@ button[disabled]{opacity:.6}
     <label>Phone number<input type="tel" id="phone"></label>
     <label>Email<input type="email" id="email"></label>
     <label>Viber number<input type="tel" id="viber"></label>
+    <label>WhatsApp number<input type="tel" id="whatsapp"></label>
     <label>Instagram link<input type="url" id="instagram"></label>
     <label>Facebook link<input type="url" id="facebook"></label>
+    <label>Messenger link<input type="url" id="messenger" placeholder="e.g. m.me/yourpage"></label>
+    <label>TikTok link<input type="url" id="tiktok"></label>
+    <label>LinkedIn link<input type="url" id="linkedin"></label>
+    <label>Website<input type="url" id="website"></label>
+    <label>Shop link (Shopee/Lazada)<input type="url" id="store_url"></label>
     <label>Google review link<input type="url" id="review_url"></label>
     <label>Map link<input type="url" id="map_url"></label>
     <fieldset><legend>Show these buttons on my page</legend>
       <label class="chk"><input type="checkbox" value="call"> Call</label>
       <label class="chk"><input type="checkbox" value="sms"> Text (SMS)</label>
       <label class="chk"><input type="checkbox" value="viber"> Viber</label>
+      <label class="chk"><input type="checkbox" value="whatsapp"> WhatsApp</label>
       <label class="chk"><input type="checkbox" value="instagram"> Instagram</label>
       <label class="chk"><input type="checkbox" value="facebook"> Facebook</label>
+      <label class="chk"><input type="checkbox" value="messenger"> Messenger</label>
+      <label class="chk"><input type="checkbox" value="tiktok"> TikTok</label>
+      <label class="chk"><input type="checkbox" value="linkedin"> LinkedIn</label>
+      <label class="chk"><input type="checkbox" value="website"> Website</label>
+      <label class="chk"><input type="checkbox" value="store"> Shop (Shopee/Lazada)</label>
       <label class="chk"><input type="checkbox" value="review"> Google review</label>
       <label class="chk"><input type="checkbox" value="map"> Map</label>
     </fieldset>
@@ -76,7 +88,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { lock: async (_name, _acquireTimeout, fn) => fn() },
 });
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["name","tagline","location","phone","email","viber","instagram","facebook","review_url","map_url"];
+const FIELDS = ["name","tagline","location","phone","email","viber","whatsapp","instagram","facebook","messenger","tiktok","linkedin","website","store_url","review_url","map_url"];
 let session = null;
 let clientRow = null;
 

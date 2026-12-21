@@ -18,8 +18,14 @@ function buttons(c) {
   if (show.has("call") && c.phone) out.push(["tel:" + digits(c.phone), "Call us"]);
   if (show.has("sms") && c.phone) out.push(["sms:" + digits(c.phone), "Send a text"]);
   if (show.has("viber") && c.viber) out.push(["viber://chat?number=" + encodeURIComponent(digits(c.viber)), "Message on Viber"]);
+  if (show.has("whatsapp") && c.whatsapp) out.push(["https://wa.me/" + digits(c.whatsapp).replace(/^\+/, ""), "Message on WhatsApp"]);
   if (show.has("instagram") && c.instagram) out.push([c.instagram, "Instagram"]);
   if (show.has("facebook") && c.facebook) out.push([c.facebook, "Facebook"]);
+  if (show.has("messenger") && c.messenger) out.push([c.messenger, "Message on Messenger"]);
+  if (show.has("tiktok") && c.tiktok) out.push([c.tiktok, "TikTok"]);
+  if (show.has("linkedin") && c.linkedin) out.push([c.linkedin, "LinkedIn"]);
+  if (show.has("website") && c.website) out.push([c.website, "Visit our website"]);
+  if (show.has("store") && c.store_url) out.push([c.store_url, "Shop our store"]);
   if (show.has("review") && c.review_url) out.push([c.review_url, "Leave us a Google review"]);
   if (show.has("map") && c.map_url) out.push([c.map_url, "View on map"]);
   return out.map(([href, label], i) => `<a class="pb${i === 0 ? " solid" : ""}" href="${esc(href)}">${esc(label)}</a>`).join("\n");
