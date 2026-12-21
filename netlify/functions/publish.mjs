@@ -50,20 +50,23 @@ async function getAllClients() {
 }
 
 // Build the files to publish: the LinkTap main page at /, the client dashboard at
-// /dashboard/, each client at /<slug>/. This function creates its own deploy that
-// replaces the whole live site, so it must include EVERY path that should still
-// exist afterward, not just what changed.
+// /dashboard/, the admin page at /admin/, each client at /<slug>/. This function
+// creates its own deploy that replaces the whole live site, so it must include
+// EVERY path that should still exist afterward, not just what changed.
 function buildFiles(clients) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const siteDir = join(root, "site");
-  const dashboardDir = join(root, "public", "dashboard");
+  const publicSubdirs = ["dashboard", "admin"];
   const files = {};
   for (const name of readdirSync(siteDir)) {
     if (name.endsWith(".txt")) continue;
     files["/" + name] = readFileSync(join(siteDir, name));
   }
-  for (const name of readdirSync(dashboardDir)) {
-    files["/dashboard/" + name] = readFileSync(join(dashboardDir, name));
+  for (const sub of publicSubdirs) {
+    const dir = join(root, "public", sub);
+    for (const name of readdirSync(dir)) {
+      files[`/${sub}/${name}`] = readFileSync(join(dir, name));
+    }
   }
   for (const c of clients) {
     if (!c.slug) continue;

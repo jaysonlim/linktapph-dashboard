@@ -4,4 +4,4 @@
   functions = "netlify/functions"
 
 [functions."publish"]
-  included_files = ["site/**", "public/dashboard/**"]
+  included_files = ["site/**", "public/dashboard/**", "public/admin/**"]
