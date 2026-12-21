@@ -118,6 +118,12 @@ const $ = (id) => document.getElementById(id);
 const FIELDS = ["name","tagline","location","phone","email","viber","whatsapp","instagram","facebook","messenger","tiktok","linkedin","website","store_url","review_url","map_url"];
 let session = null;
 let clientRow = null;
+// Supabase can fire a second auth event (e.g. INITIAL_SESSION or SIGNED_IN)
+// right after PASSWORD_RECOVERY, from the same recovery session being
+// recognized twice. Without this guard that second event would silently
+// flip the screen from "Set a new password" back to the edit form before
+// the person ever gets to use it.
+let inPasswordRecovery = false;
 
 function show(view) {
   $("loginView").classList.toggle("hidden", view !== "login");
@@ -215,10 +221,13 @@ $("retryLoadBtn").addEventListener("click", async () => {
 sb.auth.onAuthStateChange(async (_event, s) => {
   console.log("[dash] onAuthStateChange", _event, !!s);
   session = s;
-  if (!s) { clientRow = null; show("login"); return; }
+  if (!s) { clientRow = null; inPasswordRecovery = false; show("login"); return; }
   // A password-reset link lands here with a valid session but no business row
   // loaded yet -- send them to set a new password first, not straight into edit.
-  if (_event === "PASSWORD_RECOVERY") { show("reset"); return; }
+  if (_event === "PASSWORD_RECOVERY") { inPasswordRecovery = true; show("reset"); return; }
+  // Stay on the reset screen until they actually submit a new password, even if
+  // another auth event fires in the meantime (see the flag's comment above).
+  if (inPasswordRecovery) { show("reset"); return; }
   // Supabase fires this on routine background token refreshes too (e.g. when the
   // tab regains focus), not just on an actual login. Reloading the row and
   // rebuilding the form then would discard unsaved edits and could race with an
@@ -278,6 +287,7 @@ $("resetForm").addEventListener("submit", async (e) => {
     // Already signed in with the fresh password at this point -- go straight
     // into the dashboard instead of making them log in again.
     $("resetMsg").textContent = "Password updated.";
+    inPasswordRecovery = false;
     await enterEdit();
   } catch (err) {
     console.error("[dash] reset password: failed", err);
@@ -300,7 +310,7 @@ $("logoutBtn").addEventListener("click", async () => {
     console.error("[dash] logout: failed", err);
     // onAuthStateChange may not have fired yet (that's the timeout), so force
     // the UI back to the login screen rather than leaving the button stuck.
-    session = null; clientRow = null;
+    session = null; clientRow = null; inPasswordRecovery = false;
     $("saveMsg").textContent = "";
     show("login");
   }
