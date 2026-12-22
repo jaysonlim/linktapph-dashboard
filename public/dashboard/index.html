@@ -38,16 +38,7 @@ button[disabled]{opacity:.6}
 </style></head>
 <body><div class="wrap">
 
-<!-- Shown the instant we already know (or are checking) whether there's a
-     saved login -- distinct from loginView's actual form, so a slow check
-     (free-tier Supabase waking up can take several seconds) never looks
-     identical to "you are not logged in". loginView itself only appears
-     once we're sure there's really no session. -->
-<section id="loadingView" class="hidden">
-  <p class="sub"><span class="spinner"></span>Checking your login...</p>
-</section>
-
-<section id="loginView" class="hidden">
+<section id="loginView">
   <h1>Log in</h1>
   <p class="sub">Use the email and password LinkTap PH gave you.</p>
   <form id="loginForm">
@@ -153,7 +144,6 @@ let clientRow = null;
 let inPasswordRecovery = false;
 
 function show(view) {
-  $("loadingView").classList.toggle("hidden", view !== "loading");
   $("loginView").classList.toggle("hidden", view !== "login");
   $("editView").classList.toggle("hidden", view !== "edit");
   $("resetView").classList.toggle("hidden", view !== "reset");
@@ -328,15 +318,6 @@ setupButtonReorder();
 
 async function enterEdit() {
   console.log("[dash] enterEdit: start");
-  // We already know there's a valid login at this point (onAuthStateChange
-  // only calls this with a real session) -- fetching the actual row can
-  // still take a while on a cold Supabase free-tier project, so show the
-  // spinner, not the login form, while that's in flight. Without this,
-  // enterEdit() could sit here for up to ~30s with the page still showing
-  // whatever it showed before (often still the login screen from the very
-  // first paint), which looks exactly like "not logged in" even though it's
-  // just loading.
-  show("loading");
   $("retryLoadBtn").classList.add("hidden");
   clientRow = await loadRow();
   if (clientRow) { fill(clientRow); }
