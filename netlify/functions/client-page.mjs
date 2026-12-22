@@ -64,6 +64,12 @@ function vcard(c) {
   return lines.join("\r\n");
 }
 
+// Public, no-auth Supabase values -- the same ones already hardcoded into
+// signup/index.html and dashboard/index.html. Safe to embed: these are the
+// publishable client keys, not the server secret.
+const PUBLIC_SUPABASE_URL = "https://bdjbhefcqwgbzlfrysoq.supabase.co";
+const PUBLIC_SUPABASE_KEY = "sb_publishable_qSICx0DcOpQVeorHaL-CZg_fTQ4I_pl";
+
 function clientPage(c) {
   const initials = (c.name || "").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase();
   const vcardHref = `data:text/vcard;charset=utf-8;base64,${Buffer.from(vcard(c), "utf8").toString("base64")}`;
@@ -72,7 +78,23 @@ function clientPage(c) {
 <body><main class="wrap"><div class="logo">${esc(initials)}</div><h1>${esc(c.name)}</h1><p class="tag">${esc(c.tagline)}</p><p class="loc">${esc(c.location)}</p>
 <a class="pb solid" href="${vcardHref}" target="_blank" rel="noopener">Save my contact</a>
 ${buttons(c)}
-<p class="foot">Powered by <a href="https://instagram.com/linktapph" target="_blank" rel="noopener" style="color:#0a0a0a;font-weight:700;text-decoration:underline">LinkTap PH</a></p></main></body></html>`;
+<p class="foot" id="editLink" style="display:none"><a href="/dashboard/" style="color:#0a0a0a;font-weight:700;text-decoration:underline">Edit my dashboard</a></p>
+<p class="foot">Powered by <a href="https://instagram.com/linktapph" target="_blank" rel="noopener" style="color:#0a0a0a;font-weight:700;text-decoration:underline">LinkTap PH</a></p></main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm";
+const sb = createClient(${JSON.stringify(PUBLIC_SUPABASE_URL)}, ${JSON.stringify(PUBLIC_SUPABASE_KEY)}, { auth: { lock: async (_n, _a, fn) => fn() } });
+// Only the page's own owner, logged in on this device, sees the edit link --
+// anyone else who opens this same URL (a customer who got the link) sees
+// nothing extra, since their browser has no session or a different one.
+sb.auth.getSession().then(({ data }) => {
+  const uid = data && data.session && data.session.user && data.session.user.id;
+  if (uid && uid === ${JSON.stringify(c.id || "")}) {
+    const link = document.getElementById("editLink");
+    if (link) link.style.display = "block";
+  }
+}).catch(() => {});
+</script>
+</body></html>`;
 }
 
 function notFoundPage() {
@@ -102,7 +124,7 @@ export default async (req) => {
     return new Response(notFoundPage(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
 
-  const fields = "name,tagline,location,phone,email,viber,whatsapp,instagram,facebook,messenger,tiktok,linkedin,website,store_url,review_url,map_url,show_buttons,button_order,status";
+  const fields = "id,name,tagline,location,phone,email,viber,whatsapp,instagram,facebook,messenger,tiktok,linkedin,website,store_url,review_url,map_url,show_buttons,button_order,status";
   const r = await fetch(`${SUPABASE_URL}/rest/v1/clients?slug=eq.${encodeURIComponent(slug)}&select=${fields}&limit=1`, {
     headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` },
   });
