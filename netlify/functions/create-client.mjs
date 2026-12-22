@@ -7,6 +7,12 @@ const SECRET = process.env.SUPABASE_SECRET_KEY;
 
 const ADMIN_EMAIL = "jaysonlim01@gmail.com";
 
+// Reserved app paths -- a client slug can never collide with these, since
+// the dashboard/admin/signup passthrough redirects in netlify.toml always
+// win first, which would leave a client with this slug permanently
+// unreachable at their own page.
+const RESERVED_SLUGS = new Set(["dashboard", "admin", "signup"]);
+
 async function getUser(token) {
   const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: PUBLISHABLE, Authorization: `Bearer ${token}` } });
   if (!r.ok) return null;
@@ -45,6 +51,9 @@ export default async (req) => {
   }
   if (password.length < 6) {
     return Response.json({ error: "Password must be at least 6 characters." }, { status: 400 });
+  }
+  if (RESERVED_SLUGS.has(slug)) {
+    return Response.json({ error: `"${slug}" isn't available as a page address. Try adding their city or a word to it.` }, { status: 400 });
   }
 
   // Slug already taken?

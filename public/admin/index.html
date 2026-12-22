@@ -158,7 +158,7 @@ $("addForm").addEventListener("submit", async (e) => {
       "<p>Their page: <a href=\"" + origin + "/" + j.slug + "/\" target=\"_blank\">" + origin + "/" + j.slug + "/</a></p>" +
       "<p>Dashboard login: <a href=\"" + origin + "/dashboard/\" target=\"_blank\">" + origin + "/dashboard/</a></p>" +
       "<p>Email: <code>" + $("email").value.trim() + "</code><br>Temporary password: <code>" + $("password").value + "</code></p>" +
-      "<p>Their page goes live once they click \"Save and publish\" at least once.</p>";
+      "<p>Their page is live immediately at the link above.</p>";
     $("addForm").reset();
     delete $("slug").dataset.touched;
   } catch (err) {
