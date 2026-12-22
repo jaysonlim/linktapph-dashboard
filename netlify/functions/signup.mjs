@@ -35,13 +35,12 @@ export default async (req) => {
   const email = String(body.email || "").trim();
   const password = String(body.password || "");
   const name = String(body.name || "").trim();
-  const slug = slugify(body.slug || body.name);
   const phone = String(body.phone || "").trim();
   const deliveryAddress = String(body.deliveryAddress || "").trim();
   const screenshotBase64 = String(body.screenshotBase64 || "");
   const screenshotMime = String(body.screenshotMime || "image/jpeg");
 
-  if (!email || !password || !name || !slug) {
+  if (!email || !password || !name) {
     return Response.json({ error: "Please fill in your name or business name, email and password." }, { status: 400 });
   }
   if (password.length < 6) {
@@ -53,21 +52,25 @@ export default async (req) => {
   if (!screenshotBase64) {
     return Response.json({ error: "Please attach your GCash or Maya payment screenshot." }, { status: 400 });
   }
-  if (RESERVED_SLUGS.has(slug)) {
-    return Response.json({ error: `"${slug}" isn't available as a page address. Try adding your city or a word to it.` }, { status: 400 });
-  }
 
-  // Page address already taken?
-  const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/clients?slug=eq.${encodeURIComponent(slug)}&select=id`, {
-    headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` },
-  });
-  if (!checkRes.ok) {
-    const t = await checkRes.text().catch(() => "");
-    return Response.json({ error: `Could not check the page address (HTTP ${checkRes.status}): ${t.slice(0, 200)}` }, { status: 500 });
-  }
-  const existing = await checkRes.json().catch(() => []);
-  if (existing.length) {
-    return Response.json({ error: `The page address "${slug}" is already taken. Try a different business name.` }, { status: 400 });
+  // No page-address field on the form anymore -- customers don't pick or see
+  // a slug, and don't need to know the site runs on Netlify. We make one from
+  // their name and show them the finished link afterward. If it's taken (or
+  // collides with a reserved app path), add "-2", "-3", etc. until it's free.
+  const base = slugify(name) || "page";
+  let slug = base;
+  for (let n = 2; n <= 50; n++) {
+    if (RESERVED_SLUGS.has(slug)) { slug = `${base}-${n}`; continue; }
+    const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/clients?slug=eq.${encodeURIComponent(slug)}&select=id`, {
+      headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` },
+    });
+    if (!checkRes.ok) {
+      const t = await checkRes.text().catch(() => "");
+      return Response.json({ error: `Could not set up your page address (HTTP ${checkRes.status}): ${t.slice(0, 200)}` }, { status: 500 });
+    }
+    const existing = await checkRes.json().catch(() => []);
+    if (!existing.length) break;
+    slug = `${base}-${n}`;
   }
 
   // Create the login.

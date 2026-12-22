@@ -23,6 +23,10 @@ button[disabled]{opacity:.6}
 .qrs img{width:100%;max-width:150px;border:1.5px solid var(--line);border-radius:12px}
 .note{background:#f4f4f5;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--muted)}
 .preview{max-width:100%;max-height:160px;border-radius:10px;border:1.5px solid var(--line);margin-top:6px}
+.note p{margin:0 0 8px}
+.note p:last-child{margin-bottom:0}
+.plan-prices{font-size:13px}
+.delivery-badge{display:inline-block;background:#000;color:#fff;font:700 13px Poppins,Arial,sans-serif;padding:5px 12px;border-radius:999px;margin:2px 0}
 </style></head>
 <body><div class="wrap">
 
@@ -31,7 +35,9 @@ button[disabled]{opacity:.6}
   <p class="sub">Pay with GCash or Maya, attach your screenshot, and your page goes live right away.</p>
 
   <div class="note">
-    <strong>Plan price + ₱200 delivery.</strong> Scan either QR code and send your plan amount plus a flat ₱200 for delivery of your NFC cards (Luzon-wide), all in one payment. Message us on Instagram first if you haven't picked a plan.
+    <p class="plan-prices"><strong>Plans:</strong> Review Card ₱700 &middot; Starter Bundle ₱800 &middot; Card + Contact Page ₱1,500 &middot; QR Code Plan from ₱500 &middot; LinkTap Care (monthly) ₱99</p>
+    <p><span class="delivery-badge">Standard delivery, ₱200 Luzon-wide</span> &mdash; added to your plan amount and sent in one payment.</p>
+    <p><a href="https://ig.me/m/linktapph" target="_blank" rel="noopener" style="font-weight:700;color:var(--ink);text-decoration:underline">Message us on Instagram</a> first if you haven't picked a plan, then scan either QR code and send the total.</p>
   </div>
   <div class="qrs">
     <div><img src="/qr-gcash.png" alt="GCash InstaPay QR code for LinkTap PH"><h3>GCash</h3></div>
@@ -40,11 +46,10 @@ button[disabled]{opacity:.6}
 
   <form id="signupForm">
     <label>Name or business name<input type="text" id="name" required autocomplete="organization"></label>
-    <label>Page address<input type="text" id="slug" required placeholder="yourbusiness"></label>
+    <label>Phone number<input type="tel" id="phone" required autocomplete="tel" placeholder="09XX XXX XXXX"></label>
     <label>Email (this becomes your login)<input type="email" id="email" required autocomplete="username"></label>
     <label>Password<input type="password" id="password" required minlength="6" autocomplete="new-password"></label>
-    <label>Phone number<input type="tel" id="phone" required autocomplete="tel" placeholder="09XX XXX XXXX"></label>
-    <label>Delivery address (for your NFC cards)<input type="text" id="delivery_address" required autocomplete="street-address" placeholder="House/unit, street, barangay, city, province"></label>
+    <label>Delivery address (we'll send 2 NFC cards in an envelope)<input type="text" id="delivery_address" required autocomplete="street-address" placeholder="House/unit, street, barangay, city, province"></label>
     <label>GCash or Maya payment screenshot
       <input type="file" id="screenshot" accept="image/*" required>
       <img id="preview" class="preview hidden" alt="Payment screenshot preview">
@@ -53,6 +58,7 @@ button[disabled]{opacity:.6}
     <div class="msg" id="signupMsg"></div>
   </form>
   <a href="/dashboard/" style="display:block;text-align:center;margin-top:12px;font:600 14px Poppins,Arial,sans-serif;color:#0a0a0a;text-decoration:underline">Already have an account? Log in</a>
+  <a href="https://ig.me/m/linktapph" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;font:700 14px Poppins,Arial,sans-serif;color:#0a0a0a;text-decoration:underline">Questions? Message us on Instagram</a>
 </section>
 
 <section id="doneView" class="hidden">
@@ -70,17 +76,6 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_qSICx0DcOpQVeorHaL-CZg_fTQ4I_pl
 const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { lock: async (_n, _a, fn) => fn() } });
 
 const $ = (id) => document.getElementById(id);
-
-function slugify(s) {
-  return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
-let slugTouched = false;
-$("slug").addEventListener("input", () => { slugTouched = true; });
-$("name").addEventListener("input", () => {
-  if (!slugTouched) $("slug").value = slugify($("name").value);
-});
-$("slug").addEventListener("blur", () => { $("slug").value = slugify($("slug").value); });
 
 function withTimeout(promise, ms, label) {
   return Promise.race([
@@ -135,7 +130,6 @@ $("screenshot").addEventListener("change", async () => {
 $("signupForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = $("name").value.trim();
-  const slug = slugify($("slug").value);
   const email = $("email").value.trim();
   const password = $("password").value;
   const phone = $("phone").value.trim();
@@ -158,7 +152,7 @@ $("signupForm").addEventListener("submit", async (e) => {
       fetch("/.netlify/functions/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug, email, password, phone, deliveryAddress, screenshotBase64, screenshotMime }),
+        body: JSON.stringify({ name, email, password, phone, deliveryAddress, screenshotBase64, screenshotMime }),
       }),
       20000, "signup"
     );

@@ -3,10 +3,13 @@
   publish = "public"
   functions = "netlify/functions"
 
-# These three are explicit passthroughs, listed before the client-page catch-all
-# below so they always match first -- otherwise a client page's "/:slug/" shape
-# would also match "/dashboard/", "/admin/" and "/signup/" and shadow the real
-# app pages there.
+# These are explicit passthroughs, listed before the client-page catch-all below
+# so they always match first -- otherwise a client page's "/:slug/" shape would
+# also match "/dashboard/", "/admin/", "/signup/" and the root-level QR images,
+# and shadow those real files/pages. (The QR images broke exactly this way: the
+# catch-all below has force = true, which makes it win even over a real static
+# file, so requests for /qr-gcash.png and /qr-maya.png were being swallowed by
+# it and served the client-page "not found" response instead of the images.)
 [[redirects]]
   from = "/dashboard/*"
   to = "/dashboard/:splat"
@@ -20,6 +23,16 @@
 [[redirects]]
   from = "/signup/*"
   to = "/signup/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/qr-gcash.png"
+  to = "/qr-gcash.png"
+  status = 200
+
+[[redirects]]
+  from = "/qr-maya.png"
+  to = "/qr-maya.png"
   status = 200
 
 # Every client's page is rendered live from their current Supabase row by
