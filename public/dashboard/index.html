@@ -22,6 +22,13 @@ input[type=text],input[type=tel],input[type=email],input[type=url],input[type=pa
 fieldset{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
 legend{font:600 13px Poppins,Arial,sans-serif;padding:0 6px}
 .chk{display:flex;gap:8px;align-items:center;font:400 15px Inter,Arial,sans-serif;margin:6px 0}
+#buttonOrder{list-style:none;margin:0;padding:0}
+#buttonOrder li{display:flex;gap:10px;align-items:center;font:400 15px Inter,Arial,sans-serif;padding:8px 4px;border-radius:8px;background:#fff;touch-action:none}
+#buttonOrder li.dragging{opacity:.4}
+.drag-handle{cursor:grab;color:var(--muted);font-size:18px;line-height:1;padding:4px;user-select:none}
+.drag-handle:active{cursor:grabbing}
+#buttonOrder li label{display:flex;gap:8px;align-items:center;font:400 15px Inter,Arial,sans-serif;margin:0;flex:1}
+.order-hint{font:400 12px Inter,Arial,sans-serif;color:var(--muted);margin:-4px 0 8px}
 button{font:600 15px Poppins,Arial,sans-serif;padding:13px 18px;border-radius:999px;border:0;background:#000;color:#fff;cursor:pointer}
 button[disabled]{opacity:.6}
 .msg{font-size:14px;color:var(--muted);min-height:22px}
@@ -58,16 +65,16 @@ button[disabled]{opacity:.6}
   <p class="sub">Change your details and save. Your page updates after you save.</p>
   <div class="msg" id="suspendedMsg" style="display:none;background:#fdecea;border:2px solid #e0262a;color:#8a1414;padding:10px;border-radius:8px;margin-bottom:12px;font:600 14px Poppins,Arial,sans-serif">Your page is currently off. Message LinkTap PH on Instagram if you think this is a mistake.</div>
   <form id="editForm">
-    <label>Name or business name<input type="text" id="name" required></label>
-    <label>Tagline<input type="text" id="tagline"></label>
-    <label>Location<input type="text" id="location"></label>
-    <label>Phone number<input type="tel" id="phone"></label>
-    <label>Email<input type="email" id="email"></label>
-    <label>Viber number<input type="tel" id="viber"></label>
-    <label>WhatsApp number<input type="tel" id="whatsapp"></label>
+    <label>Name or business name<input type="text" id="name" required autocomplete="off"></label>
+    <label>Tagline<input type="text" id="tagline" autocomplete="off"></label>
+    <label>Location<input type="text" id="location" autocomplete="off"></label>
+    <label>Phone number<input type="tel" id="phone" autocomplete="off"></label>
+    <label>Email<input type="email" id="email" autocomplete="off"></label>
+    <label>Viber number<input type="tel" id="viber" autocomplete="off"></label>
+    <label>WhatsApp number<input type="tel" id="whatsapp" autocomplete="off"></label>
     <label>Instagram link<input type="url" id="instagram"></label>
     <label>Facebook link<input type="url" id="facebook"></label>
-    <label>Messenger link<input type="url" id="messenger" placeholder="e.g. m.me/yourpage"></label>
+    <label>Messenger link<input type="url" id="messenger"></label>
     <label>TikTok link<input type="url" id="tiktok"></label>
     <label>LinkedIn link<input type="url" id="linkedin"></label>
     <label>Website<input type="url" id="website"></label>
@@ -75,19 +82,22 @@ button[disabled]{opacity:.6}
     <label>Google review link<input type="url" id="review_url"></label>
     <label>Map link<input type="url" id="map_url"></label>
     <fieldset><legend>Show these buttons on my page</legend>
-      <label class="chk"><input type="checkbox" value="call"> Call</label>
-      <label class="chk"><input type="checkbox" value="sms"> Text (SMS)</label>
-      <label class="chk"><input type="checkbox" value="viber"> Viber</label>
-      <label class="chk"><input type="checkbox" value="whatsapp"> WhatsApp</label>
-      <label class="chk"><input type="checkbox" value="instagram"> Instagram</label>
-      <label class="chk"><input type="checkbox" value="facebook"> Facebook</label>
-      <label class="chk"><input type="checkbox" value="messenger"> Messenger</label>
-      <label class="chk"><input type="checkbox" value="tiktok"> TikTok</label>
-      <label class="chk"><input type="checkbox" value="linkedin"> LinkedIn</label>
-      <label class="chk"><input type="checkbox" value="website"> Website</label>
-      <label class="chk"><input type="checkbox" value="store"> Shop (Shopee/Lazada)</label>
-      <label class="chk"><input type="checkbox" value="review"> Google review</label>
-      <label class="chk"><input type="checkbox" value="map"> Map</label>
+      <p class="order-hint">Drag the handle to reorder. That order is what shows on your live page, top to bottom.</p>
+      <ul id="buttonOrder">
+        <li data-value="call"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="call"> Call</label></li>
+        <li data-value="sms"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="sms"> Text (SMS)</label></li>
+        <li data-value="viber"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="viber"> Viber</label></li>
+        <li data-value="whatsapp"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="whatsapp"> WhatsApp</label></li>
+        <li data-value="instagram"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="instagram"> Instagram</label></li>
+        <li data-value="facebook"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="facebook"> Facebook</label></li>
+        <li data-value="messenger"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="messenger"> Messenger</label></li>
+        <li data-value="tiktok"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="tiktok"> TikTok</label></li>
+        <li data-value="linkedin"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="linkedin"> LinkedIn</label></li>
+        <li data-value="website"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="website"> Website</label></li>
+        <li data-value="store"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="store"> Shop (Shopee/Lazada)</label></li>
+        <li data-value="review"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="review"> Google review</label></li>
+        <li data-value="map"><span class="drag-handle">&#8942;&#8942;</span><label class="chk"><input type="checkbox" value="map"> Map</label></li>
+      </ul>
     </fieldset>
     <button type="submit" id="saveBtn">Save</button>
     <button type="button" id="logoutBtn" style="background:#fff;color:#000;border:2px solid #000">Log out</button>
@@ -96,8 +106,11 @@ button[disabled]{opacity:.6}
     <!-- No target="_blank": on an installed home-screen app, that would kick the
          visitor out to Safari/Chrome's own browser tab instead of staying full-screen
          inside the app. Same-origin navigation with no target stays in-app on both
-         iOS and Android, and the "Powered by LinkTap PH" link on the live page below
-         gets them back to the dashboard. -->
+         iOS and Android. Note: the live page's "Powered by LinkTap PH" footer now
+         links out to Instagram (so a client's own customers can follow LinkTap PH),
+         not back to /dashboard/ -- a client who installs their own live page as a
+         home-screen app no longer has a link back to the dashboard from it; they'd
+         need to come back here directly. -->
     <a id="viewLiveLink" href="#" class="hidden" style="display:block;text-align:center;margin-top:14px;font:600 14px Poppins,Arial,sans-serif;color:#0a0a0a;text-decoration:underline">View my live page</a>
   </form>
 </section>
@@ -118,6 +131,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 const $ = (id) => document.getElementById(id);
 const FIELDS = ["name","tagline","location","phone","email","viber","whatsapp","instagram","facebook","messenger","tiktok","linkedin","website","store_url","review_url","map_url"];
+const DEFAULT_BUTTON_ORDER = ["call","sms","viber","whatsapp","instagram","facebook","messenger","tiktok","linkedin","website","store","review","map"];
 let session = null;
 let clientRow = null;
 // Supabase can fire a second auth event (e.g. INITIAL_SESSION or SIGNED_IN)
@@ -183,11 +197,22 @@ async function loadRow() {
   }
 }
 
+function applyButtonOrder(order) {
+  const list = $("buttonOrder");
+  const items = new Map([...list.children].map((li) => [li.dataset.value, li]));
+  // Any saved order that's missing a key (a button type added after the
+  // order was saved) gets that key appended at the end, so it still shows
+  // up in the list instead of silently vanishing.
+  const full = [...order, ...DEFAULT_BUTTON_ORDER.filter((k) => !order.includes(k))];
+  full.forEach((key) => { const li = items.get(key); if (li) list.appendChild(li); });
+}
+
 function fill(row) {
   FIELDS.forEach((f) => { $(f).value = row[f] || ""; });
   document.querySelectorAll('#editForm input[type=checkbox]').forEach((cb) => {
     cb.checked = (row.show_buttons || []).includes(cb.value);
   });
+  applyButtonOrder(Array.isArray(row.button_order) && row.button_order.length ? row.button_order : DEFAULT_BUTTON_ORDER);
   const viewLink = $("viewLiveLink");
   if (row.slug) {
     viewLink.href = "/" + row.slug + "/";
@@ -207,8 +232,50 @@ function readForm() {
   const row = {};
   FIELDS.forEach((f) => { row[f] = $(f).value.trim(); });
   row.show_buttons = [...document.querySelectorAll('#editForm input[type=checkbox]')].filter((cb) => cb.checked).map((cb) => cb.value);
+  row.button_order = [...$("buttonOrder").children].map((li) => li.dataset.value);
   return row;
 }
+
+// Drag-to-reorder for "Show these buttons on my page", using Pointer Events
+// so one code path handles mouse, touch and pen alike (unlike HTML5's native
+// drag-and-drop, which most mobile browsers don't support for touch).
+function dragAfterElement(list, y) {
+  const els = [...list.querySelectorAll("li:not(.dragging)")];
+  return els.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) return { offset, element: child };
+    return closest;
+  }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+}
+
+function setupButtonReorder() {
+  const list = $("buttonOrder");
+  list.addEventListener("pointerdown", (e) => {
+    const handle = e.target.closest(".drag-handle");
+    const li = handle && handle.closest("li");
+    if (!handle || !li) return;
+    e.preventDefault();
+    li.classList.add("dragging");
+    handle.setPointerCapture(e.pointerId);
+
+    const onMove = (ev) => {
+      const after = dragAfterElement(list, ev.clientY);
+      if (after == null) list.appendChild(li);
+      else if (after !== li) list.insertBefore(li, after);
+    };
+    const onUp = () => {
+      li.classList.remove("dragging");
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
+  });
+}
+setupButtonReorder();
 
 async function enterEdit() {
   console.log("[dash] enterEdit: start");

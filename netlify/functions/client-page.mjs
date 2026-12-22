@@ -12,23 +12,42 @@ const SECRET = process.env.SUPABASE_SECRET_KEY;
 
 const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// Default order, used for any client who hasn't dragged their own order yet
+// (button_order is null/empty on older rows -- the migration backfills it,
+// but this stays as a safety net too).
+const DEFAULT_BUTTON_ORDER = ["call", "sms", "viber", "whatsapp", "instagram", "facebook", "messenger", "tiktok", "linkedin", "website", "store", "review", "map"];
+
 function buttons(c) {
   const show = new Set(c.show_buttons || []);
   const digits = (s = "") => s.replace(/[^0-9+]/g, "");
+  // key -> [href, label], computed lazily since most won't have a value set.
+  const hrefLabel = {
+    call: () => c.phone && ["tel:" + digits(c.phone), "Call us"],
+    sms: () => c.phone && ["sms:" + digits(c.phone), "Send a text"],
+    viber: () => c.viber && ["viber://chat?number=" + encodeURIComponent(digits(c.viber)), "Message on Viber"],
+    whatsapp: () => c.whatsapp && ["https://wa.me/" + digits(c.whatsapp).replace(/^\+/, ""), "Message on WhatsApp"],
+    instagram: () => c.instagram && [c.instagram, "Instagram"],
+    facebook: () => c.facebook && [c.facebook, "Facebook"],
+    messenger: () => c.messenger && [c.messenger, "Message on Messenger"],
+    tiktok: () => c.tiktok && [c.tiktok, "TikTok"],
+    linkedin: () => c.linkedin && [c.linkedin, "LinkedIn"],
+    website: () => c.website && [c.website, "Visit our website"],
+    store: () => c.store_url && [c.store_url, "Shop our store"],
+    review: () => c.review_url && [c.review_url, "Leave us a Google review"],
+    map: () => c.map_url && [c.map_url, "View on map"],
+  };
+  // The client's own saved order, plus any key it's somehow missing (a new
+  // button type added later, or a row saved before this existed) tacked on
+  // at the end in the default order, so nothing silently disappears.
+  const saved = Array.isArray(c.button_order) && c.button_order.length ? c.button_order : DEFAULT_BUTTON_ORDER;
+  const order = [...saved, ...DEFAULT_BUTTON_ORDER.filter((k) => !saved.includes(k))];
+
   const out = [];
-  if (show.has("call") && c.phone) out.push(["tel:" + digits(c.phone), "Call us"]);
-  if (show.has("sms") && c.phone) out.push(["sms:" + digits(c.phone), "Send a text"]);
-  if (show.has("viber") && c.viber) out.push(["viber://chat?number=" + encodeURIComponent(digits(c.viber)), "Message on Viber"]);
-  if (show.has("whatsapp") && c.whatsapp) out.push(["https://wa.me/" + digits(c.whatsapp).replace(/^\+/, ""), "Message on WhatsApp"]);
-  if (show.has("instagram") && c.instagram) out.push([c.instagram, "Instagram"]);
-  if (show.has("facebook") && c.facebook) out.push([c.facebook, "Facebook"]);
-  if (show.has("messenger") && c.messenger) out.push([c.messenger, "Message on Messenger"]);
-  if (show.has("tiktok") && c.tiktok) out.push([c.tiktok, "TikTok"]);
-  if (show.has("linkedin") && c.linkedin) out.push([c.linkedin, "LinkedIn"]);
-  if (show.has("website") && c.website) out.push([c.website, "Visit our website"]);
-  if (show.has("store") && c.store_url) out.push([c.store_url, "Shop our store"]);
-  if (show.has("review") && c.review_url) out.push([c.review_url, "Leave us a Google review"]);
-  if (show.has("map") && c.map_url) out.push([c.map_url, "View on map"]);
+  for (const key of order) {
+    if (!show.has(key)) continue;
+    const pair = hrefLabel[key] && hrefLabel[key]();
+    if (pair) out.push(pair);
+  }
   return out.map(([href, label]) => `<a class="pb" href="${esc(href)}">${esc(label)}</a>`).join("\n");
 }
 
@@ -53,7 +72,7 @@ function clientPage(c) {
 <body><main class="wrap"><div class="logo">${esc(initials)}</div><h1>${esc(c.name)}</h1><p class="tag">${esc(c.tagline)}</p><p class="loc">${esc(c.location)}</p>
 <a class="pb solid" href="${vcardHref}" target="_blank" rel="noopener">Save my contact</a>
 ${buttons(c)}
-<p class="foot"><a href="/dashboard/">Powered by LinkTap PH</a></p></main></body></html>`;
+<p class="foot">Powered by <a href="https://instagram.com/linktapph" target="_blank" rel="noopener" style="color:#0a0a0a;font-weight:700;text-decoration:underline">LinkTap PH</a></p></main></body></html>`;
 }
 
 function notFoundPage() {
@@ -83,7 +102,7 @@ export default async (req) => {
     return new Response(notFoundPage(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
 
-  const fields = "name,tagline,location,phone,email,viber,whatsapp,instagram,facebook,messenger,tiktok,linkedin,website,store_url,review_url,map_url,show_buttons,status";
+  const fields = "name,tagline,location,phone,email,viber,whatsapp,instagram,facebook,messenger,tiktok,linkedin,website,store_url,review_url,map_url,show_buttons,button_order,status";
   const r = await fetch(`${SUPABASE_URL}/rest/v1/clients?slug=eq.${encodeURIComponent(slug)}&select=${fields}&limit=1`, {
     headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` },
   });
