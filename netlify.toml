@@ -6,7 +6,7 @@
 [functions."publish"]
   included_files = ["site/**", "public/dashboard/**", "public/admin/**", "public/signup/**"]
 
-# signup.mjs also calls buildFiles()/deploy() (see netlify/lib/site-builder.mjs)
-# to publish the new client's page immediately, so it needs the same files.
+# signup.mjs also builds and deploys the whole site (to publish the new
+# client's page immediately), so it needs the same files as publish.mjs.
 [functions."signup"]
   included_files = ["site/**", "public/dashboard/**", "public/admin/**", "public/signup/**"]
