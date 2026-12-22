@@ -51,32 +51,26 @@ function buttons(c) {
   return out.map(([href, label]) => `<a class="pb" href="${esc(href)}">${esc(label)}</a>`).join("\n");
 }
 
-const vcardEscape = (s = "") => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
-
-function vcard(c) {
-  const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${vcardEscape(c.name)}`, `ORG:${vcardEscape(c.name)}`];
-  if (c.tagline) lines.push(`NOTE:${vcardEscape(c.tagline)}`);
-  if (c.phone) lines.push(`TEL;TYPE=CELL,VOICE:${vcardEscape(c.phone)}`);
-  if (c.email) lines.push(`EMAIL:${vcardEscape(c.email)}`);
-  if (c.website) lines.push(`URL:${vcardEscape(c.website)}`);
-  if (c.location) lines.push(`ADR;TYPE=WORK:;;${vcardEscape(c.location)};;;;`);
-  lines.push("END:VCARD");
-  return lines.join("\r\n");
-}
-
 // Public, no-auth Supabase values -- the same ones already hardcoded into
 // signup/index.html and dashboard/index.html. Safe to embed: these are the
 // publishable client keys, not the server secret.
 const PUBLIC_SUPABASE_URL = "https://bdjbhefcqwgbzlfrysoq.supabase.co";
 const PUBLIC_SUPABASE_KEY = "sb_publishable_qSICx0DcOpQVeorHaL-CZg_fTQ4I_pl";
 
-function clientPage(c) {
+function clientPage(c, slug) {
   const initials = (c.name || "").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase();
-  const vcardHref = `data:text/vcard;charset=utf-8;base64,${Buffer.from(vcard(c), "utf8").toString("base64")}`;
+  // "Save my contact" used to be a data:text/vcard link. On iPhone, Safari
+  // only recognizes that data: URI as a vcard (and shows "Add Contact") on
+  // a plain same-tab navigation -- opened in a new tab (as it was, with
+  // target="_blank") it just opens an empty tab for a URL scheme it can't
+  // render, which looked like a blank/black screen. Serving it from
+  // vcard.mjs as a real file with the right headers works reliably on both
+  // iPhone (triggers "Add Contact") and Android (downloads a .vcf).
+  const vcardHref = `/${encodeURIComponent(slug)}/vcard`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.name)} | Contact</title>
 <style>body{margin:0;font-family:Inter,Arial,sans-serif;color:#0a0a0a}.wrap{max-width:440px;margin:0 auto;padding:40px 20px 56px;text-align:center}.logo{width:96px;height:96px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font:700 34px Poppins,Arial,sans-serif;margin:0 auto}h1{font:700 28px Poppins,Arial,sans-serif;margin:18px 0 4px}.tag{color:#5b5b63;margin:0 0 6px}.loc{color:#5b5b63;font-size:14px;margin:0 0 26px}.pb{display:block;padding:15px 18px;border-radius:999px;border:2px solid #000;text-decoration:none;color:#000;font:600 16px Poppins,Arial,sans-serif;margin:12px 0}.pb.solid{background:#000;color:#fff}.foot{margin-top:34px;font-size:12px;color:#9a9aa3}.foot a{color:inherit;text-decoration:none}</style></head>
 <body><main class="wrap"><div class="logo">${esc(initials)}</div><h1>${esc(c.name)}</h1><p class="tag">${esc(c.tagline)}</p><p class="loc">${esc(c.location)}</p>
-<a class="pb solid" href="${vcardHref}" target="_blank" rel="noopener">Save my contact</a>
+<a class="pb solid" href="${vcardHref}">Save my contact</a>
 ${buttons(c)}
 <p class="foot" id="editLink" style="display:none"><a href="/dashboard/" style="color:#0a0a0a;font-weight:700;text-decoration:underline">Edit my dashboard</a></p>
 <p class="foot">Powered by <a href="https://instagram.com/linktapph" target="_blank" rel="noopener" style="color:#0a0a0a;font-weight:700;text-decoration:underline">LinkTap PH</a></p></main>
@@ -140,7 +134,7 @@ export default async (req) => {
     return new Response(notFoundPage(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
 
-  return new Response(clientPage(c), {
+  return new Response(clientPage(c, slug), {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });

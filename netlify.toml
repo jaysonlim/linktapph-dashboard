@@ -35,6 +35,15 @@
   to = "/qr-maya.png"
   status = 200
 
+# "Save my contact" downloads a real .vcf file from here instead of a
+# data:text/vcard link embedded in the page -- listed before the "/:slug/"
+# catch-all below so a two-segment path like "/some-client/vcard" reaches
+# this function and isn't swallowed by that single-segment rule.
+[[redirects]]
+  from = "/:slug/vcard"
+  to = "/.netlify/functions/vcard/:slug/vcard"
+  status = 200
+
 # Every client's page is rendered live from their current Supabase row by
 # client-page.mjs, instead of being a static file that only updates when
 # something redeploys the site. That's what makes an edit, or the admin's
