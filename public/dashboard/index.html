@@ -22,12 +22,12 @@ input[type=text],input[type=tel],input[type=email],input[type=url],input[type=pa
 fieldset{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
 legend{font:600 13px Poppins,Arial,sans-serif;padding:0 6px}
 .chk{display:flex;gap:8px;align-items:center;font:400 15px Inter,Arial,sans-serif;margin:6px 0}
-#buttonOrder{list-style:none;margin:0;padding:0}
-#buttonOrder li{display:flex;gap:10px;align-items:center;font:400 15px Inter,Arial,sans-serif;padding:8px 4px;border-radius:8px;background:#fff;touch-action:none}
-#buttonOrder li.dragging{opacity:.4}
-.drag-handle{cursor:grab;color:var(--muted);font-size:18px;line-height:1;padding:4px;user-select:none}
+#buttonOrder{list-style:none;margin:0;padding:0;position:relative}
+#buttonOrder li{display:flex;gap:2px;align-items:stretch;font:400 15px Inter,Arial,sans-serif;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin:0 0 8px;box-shadow:0 1px 2px rgba(0,0,0,.04);touch-action:none;will-change:transform}
+#buttonOrder li.dragging{box-shadow:0 8px 20px rgba(0,0,0,.18);border-color:#0a0a0a;z-index:5;position:relative}
+.drag-handle{cursor:grab;color:var(--muted);font-size:20px;line-height:1;display:flex;align-items:center;padding:0 14px;user-select:none;-webkit-user-select:none;touch-action:none}
 .drag-handle:active{cursor:grabbing}
-#buttonOrder li label{display:flex;gap:8px;align-items:center;font:400 15px Inter,Arial,sans-serif;margin:0;flex:1}
+#buttonOrder li label{display:flex;gap:10px;align-items:center;font:400 15px Inter,Arial,sans-serif;margin:0;flex:1;padding:14px 14px 14px 0}
 .order-hint{font:400 12px Inter,Arial,sans-serif;color:var(--muted);margin:-4px 0 8px}
 button{font:600 15px Poppins,Arial,sans-serif;padding:13px 18px;border-radius:999px;border:0;background:#000;color:#fff;cursor:pointer}
 button[disabled]{opacity:.6}
@@ -239,33 +239,70 @@ function readForm() {
 // Drag-to-reorder for "Show these buttons on my page", using Pointer Events
 // so one code path handles mouse, touch and pen alike (unlike HTML5's native
 // drag-and-drop, which most mobile browsers don't support for touch).
-function dragAfterElement(list, y) {
-  const els = [...list.querySelectorAll("li:not(.dragging)")];
-  return els.reduce((closest, child) => {
-    const box = child.getBoundingClientRect();
-    const offset = y - box.top - box.height / 2;
-    if (offset < 0 && offset > closest.offset) return { offset, element: child };
-    return closest;
-  }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
-}
-
+//
+// This only moves tiles visually (CSS transform) while the finger/mouse is
+// down, and shifts the other tiles out of the way the same way -- it never
+// reparents DOM nodes mid-drag. The real DOM move (insertBefore) happens
+// once, at the end, after everything's reset back to no transform. The
+// earlier version called list.insertBefore on every pointermove, which on a
+// real page (vs. a quick local test) is what produced the jumpy, flickering,
+// "stuck halfway" look reported while testing on a Mac.
 function setupButtonReorder() {
   const list = $("buttonOrder");
+  let dragLi = null, others = [], dragIndex = -1, startY = 0, tileH = 0, shift = 0;
+
+  function cleanup() {
+    [...list.children].forEach((li) => { li.style.transform = ""; li.style.transition = ""; });
+    if (dragLi) { dragLi.style.position = ""; dragLi.classList.remove("dragging"); }
+    dragLi = null; others = [];
+  }
+
   list.addEventListener("pointerdown", (e) => {
     const handle = e.target.closest(".drag-handle");
     const li = handle && handle.closest("li");
     if (!handle || !li) return;
     e.preventDefault();
+
+    const all = [...list.children];
+    dragIndex = all.indexOf(li);
+    dragLi = li;
+    others = all.filter((x) => x !== li);
+    tileH = li.getBoundingClientRect().height + 8; // + the tile's own margin-bottom
+    startY = e.clientY;
+    shift = 0;
+
     li.classList.add("dragging");
+    li.style.position = "relative";
     handle.setPointerCapture(e.pointerId);
 
     const onMove = (ev) => {
-      const after = dragAfterElement(list, ev.clientY);
-      if (after == null) list.appendChild(li);
-      else if (after !== li) list.insertBefore(li, after);
+      const dy = ev.clientY - startY;
+      dragLi.style.transform = `translateY(${dy}px)`;
+
+      const newShift = Math.max(-dragIndex, Math.min(others.length - dragIndex, Math.round(dy / tileH)));
+      if (newShift === shift) return;
+      shift = newShift;
+      others.forEach((other, i) => {
+        // i is this tile's index within "others" (the list minus the dragged
+        // tile) -- compare against dragIndex to see whether the drop point
+        // has moved past it, and if so slide it up or down by one tile.
+        const originalIndex = i < dragIndex ? i : i + 1;
+        let move = 0;
+        if (shift > 0 && originalIndex > dragIndex && originalIndex <= dragIndex + shift) move = -1;
+        else if (shift < 0 && originalIndex < dragIndex && originalIndex >= dragIndex + shift) move = 1;
+        other.style.transition = "transform 150ms ease";
+        other.style.transform = move ? `translateY(${move * tileH}px)` : "";
+      });
     };
+
     const onUp = () => {
-      li.classList.remove("dragging");
+      const targetIndex = Math.max(0, Math.min(all.length - 1, dragIndex + shift));
+      cleanup();
+      if (targetIndex !== dragIndex) {
+        const ref = list.children[targetIndex];
+        if (targetIndex > dragIndex) list.insertBefore(li, ref.nextSibling);
+        else list.insertBefore(li, ref);
+      }
       handle.removeEventListener("pointermove", onMove);
       handle.removeEventListener("pointerup", onUp);
       handle.removeEventListener("pointercancel", onUp);
