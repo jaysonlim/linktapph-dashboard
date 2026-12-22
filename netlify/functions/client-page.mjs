@@ -65,7 +65,19 @@ function notFoundPage() {
 export default async (req) => {
   if (req.method !== "GET") return new Response("Method not allowed", { status: 405 });
   const url = new URL(req.url);
-  const slug = (url.searchParams.get("slug") || "").trim().toLowerCase();
+
+  // The redirect in netlify.toml passes the slug as the last path segment
+  // (e.g. /.netlify/functions/client-page/sample-business), since that's a
+  // more universally-supported Netlify redirect pattern than substituting a
+  // placeholder into a query string. Still accept ?slug= too, in case that
+  // ever changes, so neither shape silently breaks the other.
+  let slug = (url.searchParams.get("slug") || "").trim().toLowerCase();
+  if (!slug) {
+    const parts = url.pathname.split("/").filter(Boolean);
+    const last = parts[parts.length - 1] || "";
+    if (last && last !== "client-page") slug = decodeURIComponent(last).trim().toLowerCase();
+  }
+  console.log("[client-page] request", { pathname: url.pathname, search: url.search, resolvedSlug: slug });
 
   if (!slug || !SUPABASE_URL || !SECRET) {
     return new Response(notFoundPage(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
@@ -76,10 +88,13 @@ export default async (req) => {
     headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` },
   });
   if (!r.ok) {
+    const t = await r.text().catch(() => "");
+    console.error("[client-page] Supabase lookup failed", r.status, t.slice(0, 300));
     return new Response("Could not load this page right now. Please try again in a moment.", { status: 502, headers: { "Cache-Control": "no-store" } });
   }
   const rows = await r.json().catch(() => []);
   const c = rows[0];
+  console.log("[client-page] lookup result", { slug, found: !!c, status: c && c.status });
   if (!c || c.status === "suspended") {
     return new Response(notFoundPage(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }

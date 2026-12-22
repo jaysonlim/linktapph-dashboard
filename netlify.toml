@@ -30,6 +30,6 @@
 # leftover static file from the old per-client-file approach.
 [[redirects]]
   from = "/:slug/"
-  to = "/.netlify/functions/client-page?slug=:slug"
+  to = "/.netlify/functions/client-page/:slug"
   status = 200
   force = true
