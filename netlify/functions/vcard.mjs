@@ -14,13 +14,42 @@ const SECRET = process.env.SUPABASE_SECRET_KEY;
 
 const vcardEscape = (s = "") => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
 
+// A contact card has no slot for a social/messaging link the way a phone's
+// address book does -- the closest fit is a labeled "URL" entry. Only the
+// ones the client actually turned on (show_buttons) are added, so the saved
+// contact matches what their live page shows. iOS/macOS Contacts renders
+// the item/X-ABLabel grouping below as a labeled link (e.g. "Instagram:
+// https://..."); other apps that don't understand it still show a plain,
+// usable URL.
+const LINK_FIELDS = [
+  { key: "instagram", col: "instagram", label: "Instagram" },
+  { key: "facebook", col: "facebook", label: "Facebook" },
+  { key: "messenger", col: "messenger", label: "Messenger" },
+  { key: "tiktok", col: "tiktok", label: "TikTok" },
+  { key: "linkedin", col: "linkedin", label: "LinkedIn" },
+  { key: "website", col: "website", label: "Website" },
+  { key: "store", col: "store_url", label: "Shop" },
+  { key: "review", col: "review_url", label: "Reviews" },
+  { key: "map", col: "map_url", label: "Map" },
+];
+
 function vcard(c) {
   const lines = ["BEGIN:VCARD", "VERSION:3.0", `FN:${vcardEscape(c.name)}`, `ORG:${vcardEscape(c.name)}`];
   if (c.tagline) lines.push(`NOTE:${vcardEscape(c.tagline)}`);
   if (c.phone) lines.push(`TEL;TYPE=CELL,VOICE:${vcardEscape(c.phone)}`);
   if (c.email) lines.push(`EMAIL:${vcardEscape(c.email)}`);
-  if (c.website) lines.push(`URL:${vcardEscape(c.website)}`);
   if (c.location) lines.push(`ADR;TYPE=WORK:;;${vcardEscape(c.location)};;;;`);
+
+  const show = new Set(c.show_buttons || []);
+  let item = 0;
+  for (const f of LINK_FIELDS) {
+    const value = c[f.col];
+    if (!value || !show.has(f.key)) continue;
+    item++;
+    lines.push(`item${item}.URL:${vcardEscape(value)}`);
+    lines.push(`item${item}.X-ABLabel:${vcardEscape(f.label)}`);
+  }
+
   lines.push("END:VCARD");
   return lines.join("\r\n");
 }
@@ -37,7 +66,7 @@ export default async (req) => {
 
   if (!slug || !SUPABASE_URL || !SECRET) return new Response("Not found", { status: 404 });
 
-  const fields = "name,tagline,location,phone,email,website,status";
+  const fields = "name,tagline,location,phone,email,instagram,facebook,messenger,tiktok,linkedin,website,store_url,review_url,map_url,show_buttons,status";
   const r = await fetch(`${SUPABASE_URL}/rest/v1/clients?slug=eq.${encodeURIComponent(slug)}&select=${fields}&limit=1`, {
     headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}` },
   });
