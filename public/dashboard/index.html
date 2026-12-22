@@ -343,8 +343,12 @@ sb.auth.onAuthStateChange(async (_event, s) => {
   // Supabase fires this on routine background token refreshes too (e.g. when the
   // tab regains focus), not just on an actual login. Reloading the row and
   // rebuilding the form then would discard unsaved edits and could race with an
-  // in-flight save. Only run the "just logged in" routine on a real sign-in.
-  if (_event === "TOKEN_REFRESHED" || _event === "USER_UPDATED") return;
+  // in-flight save. Only skip it when we're already past login with a row
+  // loaded -- a cold page load whose very first session event happens to be
+  // TOKEN_REFRESHED (the saved access token had expired, so Supabase renewed
+  // it before firing anything) must still go into enterEdit(), or the screen
+  // is stuck showing the login form forever despite a valid session existing.
+  if ((_event === "TOKEN_REFRESHED" || _event === "USER_UPDATED") && clientRow) return;
   await enterEdit();
 });
 
